@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOAP Bangsal</title>
+<meta name="claude:search" content="Alat catatan follow-up pasien rawat inap berformat SOAP untuk dipakai di samping tempat tidur saat visite. Menyimpan daftar pasien per bed, membawa data hari sebelumnya, menghitung hari rawat, POD, MAP, balans cairan, produksi urin dan tren lab. Lampiran screenshot lab dan foto rontgen bisa digabung jadi satu gambar berlabel, dan teks SOAP siap disalin ke WhatsApp. Mirip lembar visite atau ward round notes.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff4f00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SOAP Bangsal">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111214,#ececee);--mute:light-dark(#5b5f66,#9da1a9);--line:light-dark(#d2d4d8,#34373c);--field:light-dark(#f5f5f6,#26292d);--acc:#ff4f00;--ok:light-dark(#0a7d3b,#4fd18a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+textarea{min-height:80px;resize:vertical;line-height:1.45}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:500;cursor:pointer;text-decoration:none;color:inherit;text-align:center}
+.pri{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+.ink,.on{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--bg)!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.mut{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.top>div{flex:1}
+.top h1{margin:0;font-size:24px;line-height:1.08;font-weight:700;letter-spacing:-.01em}
+.top p{margin:3px 0 0;font-size:14px}
+.top>button{flex:none}
+.wrap{max-width:880px;margin:0 auto;padding:14px 14px 130px}
+.tools{display:flex;gap:8px}.tools button{flex:none}
+.seg,.tabs{display:flex;gap:6px;margin:12px 0}
+.tabs{max-width:880px;margin:0 auto;padding:10px 14px 0;overflow-x:auto}
+.seg button,.tabs button{flex:1;white-space:nowrap}
+.cards{display:grid;gap:8px}
+.pcard{justify-content:flex-start;gap:12px;text-align:left;padding:12px;width:100%;border-radius:14px;min-height:76px}
+.bed{flex:none;width:54px;height:54px;border-radius:12px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:20px;font-weight:700}
+.pc{flex:1;display:grid;gap:1px}.pc .mut{font-size:14px;font-weight:400}
+.st{flex:none;font-size:13px;padding:4px 10px;border-radius:99px;border:1.5px solid var(--acc);color:var(--acc);font-weight:600}
+.st.ok{border-color:var(--ok);color:var(--ok)}
+.tag{font-size:13px;font-style:normal;font-weight:500;background:var(--field);border:1px solid var(--line);padding:0 6px;border-radius:6px}
+.note{background:var(--card);border-left:4px solid var(--acc);padding:9px 12px;border-radius:8px;font-size:14px;margin:0 0 12px}
+.empty{text-align:center;color:var(--mute);padding:36px 0}
+.okc{color:var(--ok)}
+.dock{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:6}
+.dock>*{flex:1;max-width:420px}
+.danger{color:#d12d00;border-color:#d12d00}
+</style>
+<div id="app"><p class="empty">Memuat…</p></div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+h2{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:19px;line-height:1.2}
+h2 i{font-style:normal;flex:none;min-width:36px;height:36px;padding:0 6px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px}
+h3{font-size:15px;margin:16px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h3 small,.f small{font-weight:400;color:var(--mute);font-size:13px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,118px),1fr));gap:8px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;margin-bottom:8px}
+.f{display:grid;gap:3px;align-content:start;margin-bottom:6px}
+.f>span{font-size:13px;color:var(--mute);font-weight:500}
+.pv{font-size:13px;color:var(--mute);min-height:1.2em}
+.calc{margin:8px 0 0;padding:9px 12px;border-radius:10px;background:var(--field);font-weight:500;font-variant-numeric:tabular-nums;font-size:15px}
+.calc b{color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{min-height:40px;font-size:14px;padding:0 12px;border-radius:99px}
+.sm{min-height:40px;font-size:14px;padding:0 11px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 160px 52px 44px;gap:6px;align-items:center;margin-bottom:6px}
+.lrow input[type=date]{grid-column:2}
+@media(max-width:560px){.lrow{grid-template-columns:minmax(0,1fr) 52px 44px}.lrow input[type=date]{grid-column:1;grid-row:2}}
+.sub{grid-column:1/-1;background:var(--field);border-radius:10px;padding:10px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));margin-bottom:4px}
+.sub .calc,.sub .seg{grid-column:1/-1;margin:0}.sub .calc{background:var(--card)}
+.chip.on{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+.mst{grid-column:1/-1;display:flex;gap:6px;margin:-2px 0 6px}.mst button{flex:1}
+.stp.on{background:#d12d00!important;border-color:#d12d00!important;color:#fff!important}
+.hld.on{background:#b07800!important;border-color:#b07800!important;color:#fff!important}
+.stopped>input:first-child{text-decoration:line-through;color:var(--mute)}
+.dayc{font-weight:700;color:var(--acc);text-align:center;font-variant-numeric:tabular-nums}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:15px}.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.dnav{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;margin-bottom:10px}
+.dpick{display:grid;gap:2px}.dpick span{font-size:13px;color:var(--mute);text-align:center}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 12px;display:grid;line-height:1.25}
+.kpi small{font-size:13px;color:var(--mute)}.kpi b{font-size:18px}.kpi.warn b{color:var(--acc)}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-top:10px}
+.im{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--field)}
+.im img{display:block;width:100%;height:190px;object-fit:cover;background:#8a8d92;cursor:zoom-in}
+.im figcaption{padding:8px;display:grid;gap:6px}
+#prev{white-space:pre-wrap;font:14px/1.5 Geist,system-ui,sans-serif;background:var(--field);padding:12px;border-radius:10px;margin:0}
+table.tr{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tr th,.tr td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tr tbody th{color:var(--mute);font-weight:500}
+.hrow{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow>div{flex:1;display:grid}.hrow .mut{font-size:14px}
+#ov{position:fixed;inset:0;background:rgb(0 0 0/.5);display:none;z-index:20;align-items:flex-end;justify-content:center}
+#ov.show{display:flex}
+.sh{background:var(--card);width:100%;max-width:580px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sh .stp{border-top:1px solid var(--line);padding:10px 0}
+#vw{position:fixed;inset:0;background:#000;z-index:25;display:none;overflow:auto;color:#fff}
+#vw.show{display:block}#vw img{display:block;max-width:100%;margin:0 auto}
+#vw .vbar{position:sticky;top:0;display:flex;gap:8px;padding:10px;background:rgb(0 0 0/.75)}
+#vw p{text-align:center;font-size:14px;padding:8px 14px 30px;margin:0}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;text-align:center;font-size:14px}
+#toast.show{opacity:1}
+</style>
+<div id="ov"></div>
+<div id="vw"></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>iso(new Date());
+const ymd=s=>{const[a,b,c]=s.split('-').map(Number);return[a,b-1,c]};
+const parseD=s=>new Date(...ymd(s));
+const addD=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((Date.UTC(...ymd(b))-Date.UTC(...ymd(a)))/864e5);
+const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const dmy=s=>{const[a,b,c]=s.split('-');return `${c}/${b}/${a}`};
+const dm=s=>`${s.slice(8)}/${s.slice(5,7)}`;
+const num=v=>(v==null||v==='')?NaN:parseFloat(String(v).replace(',','.'));
+const fx=(v,k=0)=>Number(v).toFixed(k).replace('.',',');
+const sgn=v=>(v>0?'+':'')+v;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fname=s=>s.replace(/[^\p{L}\p{N} ._-]/gu,'-');
+
+const KU=['Tampak sakit ringan','Tampak sakit sedang','Tampak sakit berat','Baik','Tampak tenang','Tampak kesakitan','Tampak sesak napas','Tampak lemas','Tampak kebingungan','Gelisah','Rewel'];
+const SEV=KU.slice(0,4);
+const KES=['CM','Apatis','Somnolen','Sopor','Koma','Delirium'];
+const TTV=[['sys','TD sistol','mmHg'],['dia','TD diastol','mmHg'],['n','Nadi','x/mnt'],['rr','RR','x/mnt'],['t','Suhu','°C'],['spo2','SpO₂','%']];
+const LABS=[['Hb','g/dL'],['Ht','%'],['Leu','/µL'],['Tromb','/µL'],['GDS','mg/dL'],['Ur','mg/dL'],['Cr','mg/dL'],['Na','mmol/L'],['K','mmol/L'],['Cl','mmol/L'],['SGOT','U/L'],['SGPT','U/L'],['Alb','g/dL'],['CRP','mg/L']];
+const LG=[['Hb','Ht','Leu','Tromb'],['GDS','Ur','Cr','SGOT','SGPT','Alb','CRP'],['Na','K','Cl']];
+const IMGL=['Lab','Rontgen','EKG','CT/MRI','USG','Luka/klinis','Lainnya'];
+const CHIPS=['Tidak ada keluhan','Keluhan berkurang','Demam (-)','Sesak (-)','Nyeri (-)','Mual/muntah (-)','Makan/minum baik','BAB/BAK lancar','Flatus (+)','Mobilisasi (+)'];
+const ALAT=['IV line','Kateter urin','NGT','Syringe pump','CVC','Drain','O₂'];
+const PFN='Kepala: CA -/-, SI -/-\nThorax: Cor BJ I-II reguler, murmur (-), gallop (-); Pulmo vesikuler +/+, rh -/-, wh -/-\nAbdomen: datar, supel, BU (+) normal, NT (-)\nEkstremitas: akral hangat, CRT <2 detik, edema -/-';
+const PFL=`Kepala: normosefal, deformitas (-)
+Mata: konjungtiva anemis -/-, sklera ikterik -/-, pupil bulat isokor 3 mm/3 mm, RCL +/+, RCTL +/+
+THT: sekret -/-, faring tidak hiperemis, tonsil T1/T1
+Mulut: mukosa lembap, sianosis (-)
+Leher: JVP 5-2 cmH2O, KGB tidak teraba membesar, trakea di tengah
+Thorax:
+- Inspeksi: simetris statis dan dinamis, retraksi (-)
+- Palpasi: stem fremitus kanan = kiri, iktus kordis teraba di ICS V linea midklavikularis sinistra
+- Perkusi: sonor di kedua lapang paru, batas jantung dalam batas normal
+- Auskultasi: Cor BJ I-II reguler, murmur (-), gallop (-); Pulmo vesikuler +/+, rh -/-, wh -/-
+Abdomen:
+- Inspeksi: datar, distensi (-)
+- Auskultasi: bising usus (+) normal
+- Palpasi: supel, nyeri tekan (-), hepar dan lien tidak teraba
+- Perkusi: timpani, shifting dullness (-)
+Ekstremitas: akral hangat, CRT <2 detik, edema -/-/-/-
+Neurologis: GCS 15, defisit neurologis fokal (-)`;
+const lineType=s=>/kateter|foley|\bDC\b/i.test(s)?'kat':/\b(NGT|OGT)\b/i.test(s)?'ngt':/syringe|\bSP\b/i.test(s)?'sp':'';
+
+const app=$('#app'),ov=$('#ov'),vw=$('#vw');
+const S={pts:[],cfg:{priv:true,trend:true,sign:'',ward:''},view:'list',pid:null,date:today(),tab:'soap',filter:'aktif',q:''};
+let DB=null,DL=null,INST=null;const mem={kv:{},img:{}},urls={};
+
+/* ---------- storage ---------- */
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('soap-bangsal',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('kv');d.createObjectStore('img')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+function get(st,k){if(!DB)return Promise.resolve(mem[st][k]);return new Promise(res=>{try{const r=DB.transaction(st).objectStore(st).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(mem[st][k])}catch(e){res(mem[st][k])}})}
+function put(st,k,v){mem[st][k]=v;if(!DB)return Promise.resolve();return new Promise(res=>{try{const t=DB.transaction(st,'readwrite');t.objectStore(st).put(v,k);t.oncomplete=res;t.onerror=()=>{toast('Gagal menyimpan — memori perangkat penuh?');res()}}catch(e){res()}})}
+function del(st,k){delete mem[st][k];if(urls[k]){URL.revokeObjectURL(urls[k]);delete urls[k]}if(!DB)return;try{DB.transaction(st,'readwrite').objectStore(st).delete(k)}catch(e){}}
+let svT;function save(){clearTimeout(svT);svT=setTimeout(flush,300)}
+function flush(){clearTimeout(svT);return put('kv','state',JSON.parse(JSON.stringify({pts:S.pts,cfg:S.cfg})))}
+async function imgUrl(id){if(urls[id])return urls[id];const b=await get('img',id);return b?(urls[id]=URL.createObjectURL(b)):''}
+
+/* ---------- model ---------- */
+const P=()=>S.pts.find(p=>p.id===S.pid);
+const N=(p=P(),d=S.date)=>p&&p.notes.find(n=>n.date===d);
+const prevNote=(p,d)=>p.notes.filter(n=>n.date<d).sort((a,b)=>a.date<b.date?1:-1)[0];
+function prevLab(p,d,k){const n=p.notes.filter(n=>n.date<d&&n.labs&&String(n.labs[k]||'').trim()).sort((a,b)=>a.date<b.date?1:-1)[0];return n?{date:n.date,v:n.labs[k]}:null}
+const hari=(p,d)=>p.masuk?diff(p.masuk,d)+1:null;
+const pod=(p,d)=>p.tglop?diff(p.tglop,d):null;
+const dayOf=(s,d)=>{if(!s)return null;const x=diff(s,d)+1;return x>0?x:null};
+const initials=s=>(s||'').trim().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+'.').join('');
+const ptName=p=>[p.sapa,(S.cfg.priv?initials(p.nama):(p.nama||'').trim())||'(tanpa nama)'].filter(Boolean).join(' ');
+const fullName=p=>[p.sapa,p.nama||'Pasien baru'].filter(Boolean).join(' ');
+const sub=p=>[p.bed&&'Bed '+p.bed,p.ruang,p.dx].filter(Boolean).join(' · ');
+const byBed=(a,b)=>String(a.bed||'~').localeCompare(String(b.bed||'~'),'id',{numeric:true});
+function newNote(p,d,carry){const v=prevNote(p,d),c=carry&&v;return{date:d,S:'',ku:v?.ku||'Tampak sakit sedang',kes:v?.kes||'CM',gcs:v?.gcs||'',ttv:{},io:{jam:'24',iwl:!!v?.io?.iwl},pf:c?v.pf:'',labs:{},labx:'',pen:'',imgs:[],A:c?v.A:'',Pl:c?v.Pl:'',meds:c?v.meds.filter(m=>m.st!=='stop').map(m=>({...m})):[],lines:c?v.lines.map(m=>({...m,vol:'',warna:''})):[]}}
+const ngtOut=n=>n.lines.filter(m=>lineType(m.nama)==='ngt'&&m.mode==='alir').reduce((s,m)=>s+(num(m.vol)||0),0);
+function mapOf(n){const s=num(n.ttv.sys),d=num(n.ttv.dia);return isNaN(s)||isNaN(d)?null:Math.round((s+2*d)/3)}
+function ioOf(p,n){const io=n.io||{};const inn=num(io.inn),ur=num(io.urin),lo=num(io.lain)||0,ng=ngtOut(n),la=lo+ng,jam=num(io.jam)||24,bb=num(p.bb);
+ if(isNaN(inn)&&isNaN(ur)&&!ng)return null;let iwl=0;
+ if(io.iwl&&bb>0){iwl=15*bb*jam/24;const t=num(n.ttv.t);if(t>37)iwl+=200*(t-37)*jam/24;iwl=Math.round(iwl)}
+ const out=Math.round((isNaN(ur)?0:ur)+la+iwl);
+ return{inn:isNaN(inn)?null:inn,ur:isNaN(ur)?null:ur,la,lo,ng,iwl,jam,out,bc:isNaN(inn)?null:Math.round(inn-out),uo:!isNaN(ur)&&bb>0?ur/bb/jam:null,nobb:!(bb>0)}}
+
+/* ---------- WhatsApp text ---------- */
+const blk=(l,t)=>{t=(t||'').split('\n').map(x=>x.trim()).filter(Boolean).join('\n');return !t?`*${l}:* -`:t.includes('\n')?`*${l}:*\n${t}`:`*${l}:* ${t}`};
+function labItems(p,n){const o=[];for(const k of LG.flat()){const v=String(n.labs[k]||'').trim();if(!v)continue;let s=`${k} ${v}`;
+ if(S.cfg.trend!==false){const pl=prevLab(p,n.date,k);if(pl){const a=num(v),b=num(pl.v);const ar=isNaN(a)||isNaN(b)?'':a>b?'↑ ':a<b?'↓ ':'= ';s+=` ${ar}(${dm(pl.date)}: ${pl.v})`}}o.push(s)}return o}
+function lineTxt(m,p,n){const d=n.date,x=dayOf(m.mulai,d),T=lineType(m.nama),det=[];
+ if(T==='kat'){const r=ioOf(p,n);if(String(n.io.urin||'').trim())det.push(`produksi ${n.io.urin} cc/${n.io.jam||24} jam`);if(m.warna)det.push(m.warna);if(r&&r.uo!=null)det.push(`UO ${fx(r.uo,2)} mL/kgBB/jam`)}
+ if(T==='ngt'){if(m.mode==='alir'){det.push('dialirkan');if(m.vol)det.push(`produksi ${m.vol} cc/24 jam`);if(m.warna)det.push(m.warna)}else if(m.mode==='makan'){det.push('untuk makan');if(m.diet)det.push(m.diet)}}
+ if(T==='sp'){det.push(`${(m.obat||'').trim()||'obat belum diisi'} @ ${m.rate||'?'} mL/jam`)}
+ return `- ${m.nama.trim()}${x?` (H${x})`:''}${det.length?': '+det.join(', '):''}`}
+function waText(p,n){const d=n.date,L=[],t=n.ttv,T=s=>String(s??'').trim();
+ L.push('*FOLLOW UP RAWAT INAP*',`${HARI[parseD(d).getDay()]}, ${dmy(d)}`,'');
+ L.push([`*${ptName(p)}*`,T(p.umur)&&T(p.umur)+' th',T(p.bb)&&T(p.bb)+' kg'].filter(Boolean).join(' · '));
+ const loc=[T(p.bed)&&'Bed '+T(p.bed),T(p.ruang)&&'R. '+T(p.ruang)].filter(Boolean).join(' · ');if(loc)L.push(loc);
+ if(!S.cfg.priv&&T(p.rm))L.push('RM '+T(p.rm));
+ if(T(p.dpjp))L.push('DPJP: '+T(p.dpjp));
+ if(T(p.dx))L.push('Dx: '+T(p.dx).replace(/\n+/g,'; '));
+ if(T(p.kom))L.push('Komorbid: '+T(p.kom));
+ if(T(p.alergi))L.push('Alergi: '+T(p.alergi));
+ const h=hari(p,d),po=pod(p,d),hh=[h>0&&`Hari rawat ke-${h}`,po!=null&&po>=0&&`POD ${po}${T(p.op)?' '+T(p.op):''}`].filter(Boolean).join(' · ');if(hh)L.push(hh);
+ L.push('',blk('S',n.S),'','*O:*');
+ L.push('KU: '+(T(n.ku)||'-'),`Kesadaran: ${n.kes}${T(n.gcs)?', GCS '+T(n.gcs):''}`);
+ const v1=[],v2=[];
+ if(T(t.sys)||T(t.dia)){const m=mapOf(n);v1.push(`TD ${T(t.sys)||'?'}/${T(t.dia)||'?'} mmHg${m!=null?` (MAP ${m})`:''}`)}
+ if(T(t.n))v1.push(`N ${T(t.n)} x/mnt`);if(T(t.rr))v2.push(`RR ${T(t.rr)} x/mnt`);if(T(t.t))v2.push(`S ${T(t.t)} °C`);
+ if(T(t.spo2))v2.push(`SpO2 ${T(t.spo2)}%${T(t.o2)?` (${T(t.o2)})`:''}`);else if(T(t.o2))v2.push('O2 '+T(t.o2));
+ if(v1.length)L.push(v1.join(' · '));if(v2.length)L.push(v2.join(' · '));
+ if(T(n.pf))L.push('','_Pemeriksaan fisik:_',T(n.pf));
+ const r=ioOf(p,n),kat=n.lines.some(m=>lineType(m.nama)==='kat'&&T(m.nama));
+ if(r){const det=[r.ur!=null&&'urin '+r.ur,r.ng&&'NGT '+r.ng,r.lo&&'lain '+r.lo,r.iwl&&'IWL '+r.iwl].filter(Boolean).join(', ');
+  L.push('',`_Balans cairan (${r.jam} jam):_`);if(r.inn!=null)L.push(`- Intake ${r.inn} mL`);L.push(`- Output ${r.out} mL${det?` (${det})`:''}`);
+  if(r.bc!=null)L.push(`- Balans ${sgn(r.bc)} mL`);if(r.uo!=null&&!kat)L.push(`- UO ${fx(r.uo,2)} mL/kgBB/jam`)}
+ const li=labItems(p,n);if(li.length||T(n.labx)){L.push('',`_Laboratorium (${dm(d)}):_`,...li.map(x=>'- '+x));if(T(n.labx))L.push(T(n.labx))}
+ if(T(n.pen))L.push('','_Penunjang:_',T(n.pen));
+ if(n.imgs.length)L.push('',`_Lampiran (${n.imgs.length} gambar):_`,...n.imgs.map((im,i)=>`${i+1}. ${im.lab}${T(im.cap)?' – '+T(im.cap):''}`));
+ L.push('',blk('A',n.A),'',blk('P',n.Pl));
+ const md=n.meds.filter(m=>T(m.nama));if(md.length){L.push('','_Terapi:_');md.forEach(m=>{const x=dayOf(m.mulai,d);L.push(`- ${T(m.nama)}${x?` (H${x})`:''}${m.st?' -'+ST[m.st]:''}`)})}
+ const ln=n.lines.filter(m=>T(m.nama));if(ln.length)L.push('','_Alat terpasang:_',...ln.map(m=>lineTxt(m,p,n)));
+ if(T(S.cfg.sign))L.push('','— '+T(S.cfg.sign));
+ return L.map(x=>x.replace(/[ \t]+$/,'')).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+function waAll(){const d=today();const a=S.pts.filter(p=>p.status!=='pulang'&&N(p,d)).sort(byBed);
+ return [`*LAPORAN FOLLOW UP${S.cfg.ward?' R. '+S.cfg.ward.toUpperCase():''}*\n${HARI[parseD(d).getDay()]}, ${dmy(d)} · ${a.length} pasien`,...a.map(p=>waText(p,N(p,d)))].join('\n\n━━━━━━━━━━\n\n')}
+const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
+
+/* ---------- views ---------- */
+const opts=(a,v)=>a.map(o=>`<option value="${esc(o)}"${o===v?' selected':''}>${esc(o||'(tanpa)')}</option>`).join('');
+function card(p){const d=today(),n=N(p,d),h=hari(p,d),po=pod(p,d);
+ return `<button class=pcard data-a=open data-id="${esc(p.id)}"><span class=bed>${esc(p.bed||'–')}</span><span class=pc><b>${esc(fullName(p))}${p.sample?' <i class=tag>contoh</i>':''}</b><span class=mut>${esc(p.umur?p.umur+' th · ':'')}${esc(p.dx||'Diagnosis belum diisi')}</span><span class=mut>${h>0?'Hari rawat ke-'+h:''}${po!=null&&po>=0?' · POD '+po:''}${p.ruang?' · '+esc(p.ruang):''}</span></span>${p.status==='pulang'?'':`<span class="st ${n?'ok':''}">${n?'FU ✓':'Belum FU'}</span>`}</button>`}
+function listCards(){let l=S.pts.filter(p=>(S.filter==='pulang')===(p.status==='pulang'));
+ if(S.q){const q=S.q.toLowerCase();l=l.filter(p=>[p.nama,p.bed,p.dx,p.rm,p.ruang].join(' ').toLowerCase().includes(q))}
+ return l.sort(byBed).map(card).join('')||`<p class=empty>${S.q?'Tidak ditemukan.':'Belum ada pasien. Ketuk <b>+ Pasien</b>.'}</p>`}
+function vList(){const d=today(),act=S.pts.filter(p=>p.status!=='pulang'),done=act.filter(p=>N(p,d)).length;
+ return `<header class=top><div><h1>SOAP Bangsal</h1><p class=mut>${HARI[parseD(d).getDay()]}, ${dmy(d)} · ${act.length} pasien dirawat · <b class="${act.length&&done===act.length?'okc':''}">${done}/${act.length} sudah follow-up</b></p></div>${INST?'<button class=pri data-a=inst>Pasang aplikasi</button>':''}<button data-a=set>Atur</button></header>
+ <main class=wrap>
+ ${DB?'':`<p class=note>Penyimpanan browser tidak tersedia di tampilan ini — data hilang saat halaman ditutup. Gunakan <b>Atur → Ekspor cadangan</b>.</p>`}
+ <div class=tools><input id=q type=search placeholder="Cari nama, bed, diagnosis…" value="${esc(S.q)}" aria-label="Cari pasien"><button class=pri data-a=newp>+ Pasien</button></div>
+ <div class=seg><button data-a=filt data-v=aktif class="${S.filter==='aktif'?'on':''}">Dirawat (${act.length})</button><button data-a=filt data-v=pulang class="${S.filter==='pulang'?'on':''}">Pulang (${S.pts.length-act.length})</button></div>
+ ${S.pts.some(p=>p.sample)?`<p class=note>Pasien bertanda <i class=tag>contoh</i> berisi data contoh — buka lalu hapus di tab Identitas.</p>`:''}
+ <div class=cards>${listCards()}</div></main>
+ ${S.filter==='aktif'&&done?`<div class=dock><button class=ink data-a=copyall>Salin laporan semua (${done})</button><a class="btn pri" href="${waLink(waAll())}" target=_blank rel=noopener>Kirim ke WhatsApp</a></div>`:''}`}
+function vPt(){const p=P();
+ return `<header class=top><button data-a=back aria-label="Kembali ke daftar">‹ Daftar</button><div><h1 id=hName>${esc(fullName(p))}</h1><p class=mut id=hSub>${esc(sub(p))}</p></div></header>
+ <nav class=tabs>${[['soap','SOAP'],['id','Identitas'],['hist','Riwayat & tren']].map(([k,l])=>`<button data-a=tab data-v=${k} class="${S.tab===k?'on':''}">${l}</button>`).join('')}</nav>
+ <main class=wrap>${S.tab==='soap'?vSoap(p):S.tab==='id'?vId(p):vHist(p)}</main>
+ ${S.tab==='soap'&&N()?`<div class=dock><button class=ink data-a=copy>Salin teks</button><button class=pri data-a=send>Kirim ke WhatsApp</button></div>`:''}`}
+function vSoap(p){const d=S.date,n=N(p,d),v=prevNote(p,d),h=hari(p,d),po=pod(p,d);
+ const top=`<div class=dnav><button data-a=dprev aria-label="Hari sebelumnya">‹</button><label class=dpick><span>${HARI[parseD(d).getDay()]}${d===today()?' · hari ini':''}</span><input type=date id=dPick value="${d}" aria-label="Tanggal catatan"></label><button data-a=dnext aria-label="Hari berikutnya">›</button></div>
+ <div class=kpis>${h>0?`<span class=kpi><small>Hari rawat</small><b>ke-${h}</b></span>`:''}${po!=null&&po>=0?`<span class=kpi><small>Pasca operasi</small><b>POD ${po}</b></span>`:''}${p.bb?`<span class=kpi><small>BB</small><b>${esc(p.bb)} kg</b></span>`:''}${p.alergi?`<span class="kpi warn"><small>Alergi</small><b>${esc(p.alergi)}</b></span>`:''}</div>`;
+ if(!n)return top+`<section class=card><h2><i>+</i>Belum ada catatan ${dmy(d)}</h2>${v?`<p class=mut>Catatan terakhir ${dmy(v.date)}. PF, Assessment, Plan, terapi dan alat terpasang dibawa ke hari ini; S, TTV, I/O, lab dan gambar dikosongkan dengan nilai sebelumnya sebagai petunjuk abu-abu.</p><div class=row><button class=pri data-a=start data-c=1>Mulai follow-up (bawa data ${dm(v.date)})</button><button data-a=start data-c=0>Mulai kosong</button></div>`:`<div class=row><button class=pri data-a=start data-c=0>Mulai catatan</button></div>`}</section>`;
+ const pt=v?.ttv||{};
+ const lst=(arr,key,ph)=>arr.map((m,i)=>`<div class=lrow><input data-${key}="${i}.nama" value="${esc(m.nama)}" placeholder="${ph}" aria-label="Nama"><input type=date data-${key}="${i}.mulai" value="${esc(m.mulai||'')}" aria-label="Tanggal mulai (hari ke-1)"><span class=dayc data-${key}d="${i}"></span><button class=sm data-a=${key}del data-i=${i} aria-label="Hapus">×</button></div>`).join('');
+ return top+`
+ <section class=card><h2><i>S</i>Subjektif</h2><textarea data-f=S id=fS rows=3 placeholder="${esc(v?.S?'Kemarin: '+v.S:'Keluhan hari ini…')}">${esc(n.S)}</textarea>
+ <div class=chips>${CHIPS.map(c=>`<button class=chip data-a=chip data-t="${esc(c)}">${esc(c)}</button>`).join('')}</div></section>
+
+ <section class=card><h2><i>O</i>Objektif</h2>
+ <label class=f><span>Keadaan umum <small>ketuk untuk pilih, bisa lebih dari satu</small></span><input data-f=ku id=fKu value="${esc(n.ku)}" placeholder="${esc(v?.ku||'Tampak sakit sedang')}"></label>
+ <div class=chips style="margin:0 0 10px">${KU.map(k=>`<button class="chip ${kuHas(n.ku,k)?'on':''}" data-a=ku data-t="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+ <div class=g3><label class=f><span>Kesadaran</span><select data-f=kes>${opts(KES,n.kes)}</select></label><label class=f><span>GCS</span><input data-f=gcs value="${esc(n.gcs)}" placeholder="E4M6V5"></label></div>
+ <h3>Tanda vital <small>abu-abu = nilai kemarin</small></h3>
+ <div class=g>${TTV.map(([k,l,u])=>`<label class=f><span>${l} <small>${u}</small></span><input data-f="ttv.${k}" inputmode=decimal value="${esc(n.ttv[k]??'')}" placeholder="${esc(pt[k]??'')}"></label>`).join('')}
+ <label class=f style="grid-column:span 2"><span>O₂</span><input data-f=ttv.o2 list=o2l value="${esc(n.ttv.o2??'')}" placeholder="${esc(pt.o2||'udara ruang / NK 3 lpm')}"></label></div>
+ <datalist id=o2l><option>udara ruang</option><option>NK 2 lpm</option><option>NK 3 lpm</option><option>simple mask 6 lpm</option><option>NRM 10 lpm</option><option>HFNC</option></datalist>
+ <p class=calc id=cMap></p>
+ <h3>Pemeriksaan fisik <button class=sm data-a=pfn data-v=r>Template normal ringkas</button><button class=sm data-a=pfn data-v=l>Template normal lengkap</button></h3>
+ <textarea data-f=pf rows=8 placeholder="Status generalis & lokalis">${esc(n.pf)}</textarea>
+ <h3>Balans cairan</h3>
+ <div class=g><label class=f><span>Intake <small>mL</small></span><input data-f=io.inn inputmode=decimal value="${esc(n.io.inn??'')}" placeholder="${esc(v?.io?.inn??'')}"></label><label class=f><span>Urin <small>cc</small></span><input data-f=io.urin inputmode=decimal value="${esc(n.io.urin??'')}" placeholder="${esc(v?.io?.urin??'')}"></label><label class=f><span>Output lain <small>mL</small></span><input data-f=io.lain inputmode=decimal value="${esc(n.io.lain??'')}" placeholder="drain/muntah"></label><label class=f><span>Periode <small>jam</small></span><input data-f=io.jam inputmode=decimal value="${esc(n.io.jam??'24')}"></label></div>
+ <label class=chk><input type=checkbox data-f=io.iwl ${n.io.iwl?'checked':''}> Masukkan IWL ke output (15 mL/kgBB/24 jam; +200 mL/24 jam per 1 °C di atas 37 °C)</label>
+ <p class=calc id=cIo></p>
+ <h3>Laboratorium ${dm(d)} <small>baris kecil = hasil sebelumnya</small></h3>
+ <div class=g>${LABS.map(([k,u])=>{const pl=prevLab(p,d,k);return `<label class=f><span>${k} <small>${u}</small></span><input data-f="labs.${k}" inputmode=decimal value="${esc(n.labs[k]??'')}"><small class=pv>${pl?`${dm(pl.date)}: ${esc(pl.v)}`:''}</small></label>`}).join('')}</div>
+ <label class=f><span>Lab lain</span><textarea data-f=labx rows=2 placeholder="mis. AGD, urinalisis, kultur, PT/APTT">${esc(n.labx)}</textarea></label>
+ <label class=f><span>Penunjang (bacaan rontgen, EKG, USG, CT)</span><textarea data-f=pen rows=2>${esc(n.pen)}</textarea></label>
+ </section>
+
+ <section class=card><h2><i>+</i>Lampiran gambar</h2>
+ <p class=mut style="margin:0 0 10px">Screenshot hasil lab, foto rontgen, EKG, foto luka. Di komputer bisa langsung tempel (Ctrl+V) di halaman ini.</p>
+ <label class="btn pri"><input type=file id=fImg accept="image/*" multiple hidden>Tambah gambar / kamera</label>
+ <div class=imgs>${n.imgs.map((im,i)=>`<figure class=im><img data-img="${esc(im.id)}" alt="${esc(im.lab)}" data-a=view data-i=${i}><figcaption><select data-im="${i}.lab" aria-label="Jenis">${opts(IMGL,im.lab)}</select><input data-im="${i}.cap" value="${esc(im.cap)}" placeholder="Keterangan, mis. DL pagi" aria-label="Keterangan"><div class=row style="margin:0"><button class=sm data-a=icopy data-i=${i}>Salin</button><button class=sm data-a=idl data-i=${i}>Unduh</button>${i?`<button class=sm data-a=iup data-i=${i} aria-label="Pindah ke atas">↑</button>`:''}<button class="sm danger" data-a=idel data-i=${i}>Hapus</button></div></figcaption></figure>`).join('')}</div>
+ ${n.imgs.length?`<div class=row><button data-a=ccopy>Salin gambar gabungan</button><button data-a=cdl>Unduh gambar gabungan</button></div>`:''}
+ </section>
+
+ <section class=card><h2><i>A</i>Assessment</h2><textarea data-f=A rows=4 placeholder="Masalah aktif / diagnosis, satu per baris">${esc(n.A)}</textarea></section>
+ <section class=card><h2><i>P</i>Plan</h2><textarea data-f=Pl rows=4 placeholder="- Rencana diagnostik / terapi / edukasi…">${esc(n.Pl)}</textarea>
+ <h3>Terapi <small>isi tanggal mulai → hitung hari ke-</small></h3>${medRows(n)}<button class=sm data-a=madd>+ Obat</button>
+ <h3>Alat terpasang <small>kateter urin, NGT dan syringe pump punya isian tambahan</small></h3>${lineRows(p,n)}<div class=chips>${ALAT.map(a=>`<button class=chip data-a=ladd data-t="${esc(a)}">+ ${esc(a)}</button>`).join('')}</div>
+ </section>
+
+ <section class=card><h2><i>WA</i>Pratinjau teks WhatsApp</h2><pre id=prev></pre><p class=mut style="font-size:14px;margin:8px 0 0">${S.cfg.priv?'Mode privasi aktif: nama jadi inisial, No. RM tidak ikut.':'Mode privasi mati: nama lengkap dan No. RM ikut terkirim.'} Ubah di tombol Kirim.</p></section>`}
+const ST={stop:'STOP',hold:'STOP SEMENTARA'};
+function medRows(n){return n.meds.map((m,i)=>`<div class="lrow ${m.st?'stopped':''}"><input data-m="${i}.nama" value="${esc(m.nama)}" placeholder="Inj seftriakson 1x2 g IV" aria-label="Nama obat"><input type=date data-m="${i}.mulai" value="${esc(m.mulai||'')}" aria-label="Tanggal mulai (hari ke-1)"><span class=dayc data-md="${i}"></span><button class=sm data-a=mdel data-i=${i} aria-label="Hapus">×</button><div class=mst><button class="sm ${m.st==='stop'?'stp on':''}" data-a=mst data-i=${i} data-v=stop>STOP</button><button class="sm ${m.st==='hold'?'hld on':''}" data-a=mst data-i=${i} data-v=hold>STOP SEMENTARA</button></div></div>`).join('')}
+const kuHas=(s,k)=>String(s||'').split(/,\s*/).some(x=>x.toLowerCase()===k.toLowerCase());
+function lineRows(p,n){return n.lines.map((m,i)=>{const T=lineType(m.nama),L=k=>`data-l="${i}.${k}"`;let sub='';
+ if(T==='kat')sub=`<div class=sub><label class=f><span>Produksi urin <small>cc</small></span><input data-f=io.urin inputmode=decimal value="${esc(n.io.urin??'')}"></label><label class=f><span>Dalam <small>jam</small></span><input data-f=io.jam inputmode=decimal value="${esc(n.io.jam??'24')}"></label><label class=f><span>Warna urin</span><input ${L('warna')} list=urinl value="${esc(m.warna||'')}" placeholder="kuning jernih"></label><p class=calc data-uo></p></div>`;
+ if(T==='ngt')sub=`<div class=sub><div class=seg><button class="sm ${m.mode==='alir'?'on':''}" data-a=ngtm data-i=${i} data-v=alir>Dialirkan</button><button class="sm ${m.mode==='makan'?'on':''}" data-a=ngtm data-i=${i} data-v=makan>Untuk makan</button></div>${m.mode==='alir'?`<label class=f><span>Produksi <small>cc/24 jam</small></span><input ${L('vol')} inputmode=decimal value="${esc(m.vol||'')}"></label><label class=f><span>Warna cairan</span><input ${L('warna')} list=ngtl value="${esc(m.warna||'')}" placeholder="pilih / ketik"></label><p class=calc>Produksi NGT ikut dihitung sebagai output di balans cairan.</p>`:m.mode==='makan'?`<label class=f style="grid-column:1/-1"><span>Diet via NGT</span><input ${L('diet')} value="${esc(m.diet||'')}" placeholder="mis. diet cair 6x200 mL"></label>`:''}</div>`;
+ if(T==='sp')sub=`<div class=sub><label class=f style="grid-column:1/-1"><span>Obat & pengenceran</span><input ${L('obat')} value="${esc(m.obat||'')}" placeholder="mis. Nicardipine 10 mg dalam 50 mL NaCl 0,9%"></label><label class=f><span>Kecepatan <small>mL/jam</small></span><input ${L('rate')} inputmode=decimal value="${esc(m.rate||'')}"></label><p class=calc data-spt="${i}"></p></div>`;
+ return `<div class=lrow><input ${L('nama')} value="${esc(m.nama)}" placeholder="IV line / kateter urin" aria-label="Nama alat"><input type=date ${L('mulai')} value="${esc(m.mulai||'')}" aria-label="Tanggal pasang (hari ke-1)"><span class=dayc data-ld="${i}"></span><button class=sm data-a=ldel data-i=${i} aria-label="Hapus">×</button>${sub}</div>`}).join('')+
+ `<datalist id=urinl><option>kuning jernih</option><option>kuning pekat</option><option>kemerahan / hematuria</option><option>keruh</option><option>kecoklatan</option></datalist><datalist id=ngtl><option>jernih</option><option>kehijauan (bilious)</option><option>kecoklatan / coffee ground</option><option>kemerahan / darah segar</option><option>kekuningan</option><option>fekaloid</option></datalist>`}
+function vId(p){const F=(k,l,t='text',ph='')=>`<label class=f><span>${l}</span><input type=${t} data-p=${k} value="${esc(p[k]||'')}" placeholder="${esc(ph)}"${/^(umur|bb)$/.test(k)?' inputmode=decimal':''}></label>`;
+ return `<section class=card><h2><i>ID</i>Identitas pasien</h2>
+ <div class=g3><label class=f><span>Sapaan</span><select data-p=sapa>${opts(['Tn.','Ny.','Nn.','An.','By.',''],p.sapa)}</select></label>${F('nama','Nama lengkap')}${F('umur','Umur (tahun)')}${F('bb','BB (kg)','text','untuk UO & IWL')}${F('rm','No. RM')}${F('ruang','Ruang')}${F('bed','Bed')}${F('dpjp','DPJP')}${F('masuk','Tanggal masuk (hari rawat ke-1)','date')}</div>
+ <label class=f><span>Diagnosis kerja</span><textarea data-p=dx rows=2>${esc(p.dx)}</textarea></label>
+ <div class=g3>${F('kom','Komorbid')}${F('alergi','Alergi')}</div>
+ <h3>Operasi <small>opsional</small></h3><div class=g3>${F('tglop','Tanggal operasi (POD 0)','date')}${F('op','Nama tindakan')}</div>
+ <h3>Status</h3><div class=seg><button data-a=stat data-v=aktif class="${p.status!=='pulang'?'on':''}">Dirawat</button><button data-a=stat data-v=pulang class="${p.status==='pulang'?'on':''}">Pulang / pindah</button></div>
+ </section><button class=danger data-a=delp>Hapus pasien ini</button>`}
+function vHist(p){const ns=[...p.notes].sort((a,b)=>a.date<b.date?1:-1);if(!ns.length)return `<p class=empty>Belum ada catatan.</p>`;
+ const c=ns.slice(0,14);
+ const rows=[['TD',n=>n.ttv.sys?`${n.ttv.sys}/${n.ttv.dia||'?'}`:''],['MAP',n=>mapOf(n)??''],['Nadi',n=>n.ttv.n],['RR',n=>n.ttv.rr],['Suhu',n=>n.ttv.t],['SpO₂',n=>n.ttv.spo2],['BC mL',n=>{const r=ioOf(p,n);return r&&r.bc!=null?sgn(r.bc):''}],['UO',n=>{const r=ioOf(p,n);return r&&r.uo!=null?fx(r.uo,2):''}]]
+  .concat(LABS.filter(([k])=>c.some(n=>n.labs[k])).map(([k])=>[k,n=>n.labs[k]]));
+ return `<section class=card><h2><i>↗</i>Tren ${c.length} hari terakhir</h2><div class=scroll><table class=tr><thead><tr><th></th>${c.map(n=>`<th>${dm(n.date)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f])=>`<tr><th>${l}</th>${c.map(n=>`<td>${esc(f(n)??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+ <section class=card><h2><i>≡</i>Semua catatan</h2>${ns.map(n=>`<div class=hrow><div><b>${HARI[parseD(n.date).getDay()]}, ${dmy(n.date)}</b><span class=mut>${esc((n.A||'—').split('\n')[0].slice(0,90))}</span></div><button class=sm data-a=gonote data-d="${n.date}">Buka</button><button class=sm data-a=hcopy data-d="${n.date}">Salin</button></div>`).join('')}</section>`}
+function vSet(){return `<h2>Pengaturan</h2>
+ <label class=chk><input type=checkbox data-c=priv ${S.cfg.priv?'checked':''}> Mode privasi pada teks WhatsApp: nama jadi inisial, No. RM tidak ikut</label>
+ <label class=chk><input type=checkbox data-c=trend ${S.cfg.trend!==false?'checked':''}> Sertakan hasil lab sebelumnya beserta arah ↑↓</label>
+ <div class=g3 style="margin-top:12px"><label class=f><span>Nama pemeriksa (penutup catatan)</span><input data-c=sign value="${esc(S.cfg.sign)}" placeholder="dr. …"></label><label class=f><span>Ruang default</span><input data-c=ward value="${esc(S.cfg.ward)}" placeholder="mis. Cempaka"></label></div>
+ <h3>Data</h3><p class=mut style="margin:0">Semua data dan gambar tersimpan hanya di browser perangkat ini, tidak dikirim ke mana pun. Ekspor cadangan berkala, dan impor untuk pindah perangkat.</p>
+ <div class=row><button data-a=exp>Ekspor cadangan</button><label class=btn><input type=file id=fImp accept=".json,application/json" hidden>Impor cadangan</label><button class=danger data-a=delall>Hapus semua data</button></div>
+ <button class=ink data-a=close style="width:100%;margin-top:16px">Selesai</button>`}
+function vSend(){const p=P(),n=N(),k=n.imgs.length;
+ return `<h2>Kirim ke WhatsApp</h2>
+ <label class=chk><input type=checkbox data-c=priv ${S.cfg.priv?'checked':''}> Mode privasi (inisial, tanpa No. RM)</label>
+ ${navigator.share?`<button class=pri data-a=share style="width:100%;margin-top:12px">Bagikan teks${k?` + ${k} gambar`:''} sekaligus</button><p class=mut style="font-size:14px">Pilih WhatsApp lalu chat tujuan — teks ikut sebagai keterangan gambar. Bila menu bagikan tidak muncul, pakai langkah di bawah.</p>`:''}
+ <div class=stp><b>1 · Teks</b><div class=row><button data-a=copy>Salin teks</button><a class=btn id=waL href="${waLink(waText(p,n))}" target=_blank rel=noopener>Buka WhatsApp + teks</a></div></div>
+ ${k?`<div class=stp><b>2 · Gambar (${k})</b><div class=row><button data-a=ccopy>Salin gambar gabungan</button><button data-a=cdl>Unduh gabungan</button><button data-a=dlall>Unduh terpisah</button></div><p class=mut style="font-size:14px;margin:6px 0 0">Gambar gabungan = semua lampiran dalam satu gambar berlabel nama pasien, bed dan tanggal — cukup sekali kirim.</p></div>`:''}
+ <button data-a=close style="width:100%;margin-top:8px">Tutup</button>`}
+
+function render(){if(S.view==='pt'&&!P())S.view='list';app.innerHTML=S.view==='list'?vList():vPt();
+ $$('img[data-img]').forEach(async el=>{el.src=await imgUrl(el.dataset.img)});live()}
+function live(){if(S.view!=='pt'||S.tab!=='soap')return;const p=P(),n=N();if(!n)return;
+ const m=mapOf(n);$('#cMap').innerHTML=m!=null?`MAP <b>${m}</b> mmHg`:'MAP terhitung setelah TD diisi';
+ const r=ioOf(p,n);$('#cIo').innerHTML=!r?'Isi intake/urin untuk menghitung balans':[`Output <b>${r.out}</b> mL${r.iwl?` (termasuk IWL ${r.iwl})`:''}`,r.bc!=null&&`BC <b>${sgn(r.bc)}</b> mL`,r.uo!=null?`UO <b>${fx(r.uo,2)}</b> mL/kgBB/jam${r.uo<0.5?' — di bawah 0,5':''}`:r.nobb&&'isi BB di Identitas untuk UO/IWL'].filter(Boolean).join(' · ');
+ n.meds.forEach((x,i)=>{const s=$(`[data-md="${i}"]`);if(s){const d=dayOf(x.mulai,n.date);s.textContent=d?'H'+d:''}});
+ n.lines.forEach((x,i)=>{const s=$(`[data-ld="${i}"]`);if(s){const d=dayOf(x.mulai,n.date);s.textContent=d?'H'+d:''}});
+ $$('[data-uo]').forEach(e=>{e.innerHTML=r&&r.uo!=null?`Urine output <b>${fx(r.uo,2)}</b> mL/kgBB/jam${r.uo<0.5?' — di bawah 0,5':''}`:(num(p.bb)>0?'Isi produksi urin untuk menghitung UO':'Isi BB di tab Identitas untuk menghitung UO')});
+ n.lines.forEach((x,i)=>{const e=$(`[data-spt="${i}"]`);if(e){const rt=num(x.rate);e.innerHTML=rt>0?`Spuit 50 mL habis dalam ± <b>${fx(50/rt,1)}</b> jam`:'Isi kecepatan untuk estimasi spuit 50 mL habis'}});
+ const t=waText(p,n);$('#prev').textContent=t;const w=$('#waL');if(w)w.href=waLink(t)}
+
+/* ---------- helpers: clipboard, files, images ---------- */
+let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2600)}
+function sheet(h){ov.innerHTML=`<div class=sh>${h}</div>`;ov.classList.add('show')}
+function closeSheet(){ov.classList.remove('show');ov.innerHTML=''}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Teks disalin — tempel di WhatsApp');return}catch(e){}
+ const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();toast(ok?'Teks disalin — tempel di WhatsApp':'Gagal menyalin — tahan & pilih teks pratinjau')}
+function b2d(b){return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
+function d2b(du){const[h,b]=du.split(',');const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'})}
+async function saveBlob(b,name){name=fname(name);
+ if(DL){try{await DL.save({filename:name,data:b});return}catch(e){try{await DL.save({filename:name,data:new Uint8Array(await b.arrayBuffer())});return}catch(_){}}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast('Unduhan tidak didukung di sini')}}
+async function loadBmp(b){try{return await createImageBitmap(b)}catch(e){return await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=URL.createObjectURL(b)})}}
+async function toCanvasBlob(bmp,w,h,type,q){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(bmp,0,0,w,h);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('canvas')),type,q))}
+async function shrink(f){const bmp=await loadBmp(f),s=Math.min(1,2400/Math.max(bmp.width,bmp.height));return toCanvasBlob(bmp,Math.round(bmp.width*s),Math.round(bmp.height*s),'image/jpeg',.88)}
+async function toPng(b){const bmp=await loadBmp(b);return toCanvasBlob(bmp,bmp.width,bmp.height,'image/png')}
+async function addImgs(fs){const n=N();if(!n)return;fs=fs.filter(f=>f.type.startsWith('image/'));if(!fs.length)return;toast('Memproses gambar…');
+ for(const f of fs){try{const b=await shrink(f),id=uid();await put('img',id,b);n.imgs.push({id,lab:'Lab',cap:''})}catch(e){toast('Gagal membaca '+f.name)}}
+ await flush();render();toast(fs.length+' gambar ditambahkan')}
+async function collage(p,n){const W=1200,M=24,it=[];
+ for(const im of n.imgs){const b=await get('img',im.id);if(b)it.push({im,bmp:await loadBmp(b)})}
+ if(!it.length)return null;let H=118;it.forEach(o=>{o.h=Math.round((W-2*M)*o.bmp.height/o.bmp.width);H+=54+o.h+M});
+ const c=document.createElement('canvas');c.width=W;c.height=Math.min(H,32000);const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.fillStyle='#ff4f00';x.fillRect(0,0,W,8);
+ x.fillStyle='#111';x.font='600 36px Geist, Arial, sans-serif';x.fillText(`${ptName(p)}${p.bed?' · Bed '+p.bed:''}${p.ruang?' · '+p.ruang:''}`,M,58);
+ x.fillStyle='#555';x.font='26px Geist, Arial, sans-serif';x.fillText(`Follow up ${HARI[parseD(n.date).getDay()]}, ${dmy(n.date)} · ${it.length} lampiran`,M,96);
+ let y=118;it.forEach((o,i)=>{x.fillStyle='#ff4f00';x.fillRect(M,y+4,6,34);x.fillStyle='#111';x.font='600 27px Geist, Arial, sans-serif';x.fillText(`${i+1}. ${o.im.lab}${o.im.cap?' — '+o.im.cap:''}`,M+18,y+31);y+=54;x.drawImage(o.bmp,M,y,W-2*M,o.h);y+=o.h+M});
+ return new Promise(r=>c.toBlob(r,'image/jpeg',.9))}
+function openViewer(url,dlAct,i){vw.innerHTML=`<div class=vbar><button data-a=vclose>Tutup</button>${dlAct?`<button data-a=${dlAct}${i!=null?` data-i=${i}`:''}>Unduh</button>`:''}</div><img src="${url}" alt="Pratinjau gambar"><p>Tekan lama gambar untuk Salin / Bagikan / Simpan.</p>`;vw.classList.add('show')}
+function copyImg(pr,dlAct,i){const fb=()=>pr.then(b=>{if(b){openViewer(URL.createObjectURL(b),dlAct,i);toast('Salin otomatis tidak didukung di sini — tekan lama gambar')}});
+ try{if(!window.ClipboardItem||!navigator.clipboard||!navigator.clipboard.write)throw 0;
+  navigator.clipboard.write([new ClipboardItem({'image/png':pr.then(b=>{if(!b)throw 0;return toPng(b)})})]).then(()=>toast('Gambar disalin — tempel di chat WhatsApp')).catch(fb)}catch(e){fb()}}
+function armed(b,l){if(b.dataset.arm)return true;b.dataset.arm=1;const o=b.textContent;b.textContent=l||'Ketuk lagi untuk konfirmasi';setTimeout(()=>{delete b.dataset.arm;b.textContent=o},3500);return false}
+function setPath(o,path,v){const k=path.split('.');let t=o;while(k.length>1){const a=k.shift();t=t[a]=t[a]||{}}t[k[0]]=v}
+
+/* ---------- actions ---------- */
+const A={
+ open:b=>{S.pid=b.dataset.id;S.view='pt';S.tab='soap';S.date=today();render();scrollTo(0,0)},
+ back:()=>{S.view='list';render();scrollTo(0,0)},
+ tab:b=>{S.tab=b.dataset.v;render()},
+ filt:b=>{S.filter=b.dataset.v;render()},
+ newp:()=>{const p={id:uid(),sapa:'Tn.',nama:'',umur:'',bb:'',rm:'',ruang:S.cfg.ward||'',bed:'',dpjp:'',masuk:today(),dx:'',kom:'',alergi:'',tglop:'',op:'',status:'aktif',notes:[]};S.pts.push(p);S.pid=p.id;S.view='pt';S.tab='id';S.date=today();save();render();setTimeout(()=>$('[data-p=nama]')?.focus(),50)},
+ dprev:()=>{S.date=addD(S.date,-1);render()},
+ dnext:()=>{S.date=addD(S.date,1);render()},
+ start:b=>{const p=P();p.notes.push(newNote(p,S.date,b.dataset.c==='1'));save();render()},
+ chip:b=>{const t=$('#fS'),v=t.value.trim();t.value=(v?v.replace(/[,.;]$/,'')+', ':'')+b.dataset.t;t.dispatchEvent(new Event('input',{bubbles:true}))},
+ pfn:b=>{const t=$('[data-f=pf]'),tp=b.dataset.v==='l'?PFL:PFN;t.value=t.value.trim()?t.value.trim()+'\n'+tp:tp;t.dispatchEvent(new Event('input',{bubbles:true}))},
+ ku:b=>{const k=b.dataset.t,inp=$('#fKu');let a=inp.value.split(/,\s*/).map(x=>x.trim()).filter(Boolean);
+  if(a.some(x=>x.toLowerCase()===k.toLowerCase()))a=a.filter(x=>x.toLowerCase()!==k.toLowerCase());
+  else{if(SEV.includes(k))a=a.filter(x=>!SEV.some(s=>s.toLowerCase()===x.toLowerCase()));SEV.includes(k)?a.unshift(k):a.push(k)}
+  inp.value=a.map((x,i)=>i?x[0].toLowerCase()+x.slice(1):x[0].toUpperCase()+x.slice(1)).join(', ');inp.dispatchEvent(new Event('input',{bubbles:true}));
+  $$('[data-a=ku]').forEach(c=>c.classList.toggle('on',kuHas(inp.value,c.dataset.t)))},
+ mst:(b,i)=>{const m=N().meds[i];m.st=m.st===b.dataset.v?'':b.dataset.v;save();render();toast(m.st?`${m.nama||'Obat'} — ${ST[m.st]}`:'Obat dilanjutkan')},
+ ngtm:(b,i)=>{N().lines[i].mode=b.dataset.v;save();render()},
+ madd:()=>{N().meds.push({nama:'',mulai:S.date});save();render();$$('[data-m$=".nama"]').pop()?.focus()},
+ mdel:(b,i)=>{N().meds.splice(i,1);save();render()},
+ ladd:b=>{N().lines.push({nama:b.dataset.t,mulai:S.date});save();render();if(lineType(b.dataset.t))$$('.lrow').pop()?.scrollIntoView({block:'center'})},
+ ldel:(b,i)=>{N().lines.splice(i,1);save();render()},
+ stat:b=>{P().status=b.dataset.v;save();render();toast(b.dataset.v==='pulang'?'Pasien dipindah ke daftar Pulang':'Pasien kembali ke daftar Dirawat')},
+ delp:b=>{if(!armed(b,'Ketuk lagi untuk menghapus pasien'))return;const p=P();p.notes.forEach(n=>n.imgs.forEach(im=>del('img',im.id)));S.pts=S.pts.filter(x=>x!==p);S.view='list';save();render();toast('Pasien dihapus')},
+ view:async(b,i)=>openViewer(await imgUrl(N().imgs[i].id),'idl',i),
+ vclose:()=>{vw.classList.remove('show');vw.innerHTML=''},
+ icopy:(b,i)=>copyImg(get('img',N().imgs[i].id),'idl',i),
+ idl:async(b,i)=>{const n=N(),im=n.imgs[i],bl=await get('img',im.id);if(bl)saveBlob(bl,`${P().bed||'pasien'}-${n.date}-${i+1}-${im.lab}.jpg`)},
+ iup:(b,i)=>{const a=N().imgs;[a[i-1],a[i]]=[a[i],a[i-1]];save();render()},
+ idel:(b,i)=>{const im=N().imgs.splice(i,1)[0];del('img',im.id);save();render()},
+ ccopy:()=>copyImg(collage(P(),N()),'cdl'),
+ cdl:async()=>{const p=P(),n=N(),b=await collage(p,n);if(b)saveBlob(b,`FU-bed-${p.bed||'x'}-${n.date}.jpg`)},
+ dlall:async()=>{const n=N();for(let i=0;i<n.imgs.length;i++)await A.idl(null,i)},
+ copy:()=>copyText(waText(P(),N())),
+ send:()=>sheet(vSend()),
+ share:async()=>{const p=P(),n=N(),text=waText(p,n),files=[];
+  for(const [i,im] of n.imgs.entries()){const b=await get('img',im.id);if(b)files.push(new File([b],fname(`${i+1}-${im.lab}.jpg`),{type:'image/jpeg'}))}
+  try{if(files.length&&navigator.canShare&&navigator.canShare({files}))await navigator.share({files,text});else if(!files.length)await navigator.share({text});else throw new Error('nofiles');closeSheet()}
+  catch(e){if(e&&e.name==='AbortError')return;toast('Bagikan langsung diblokir di tampilan ini — pakai langkah 1 & 2')}},
+ copyall:()=>copyText(waAll()),
+ set:()=>sheet(vSet()),
+ close:()=>{closeSheet();render()},
+ gonote:b=>{S.date=b.dataset.d;S.tab='soap';render();scrollTo(0,0)},
+ hcopy:b=>copyText(waText(P(),N(P(),b.dataset.d))),
+ exp:async()=>{const imgs={};for(const p of S.pts)for(const n of p.notes)for(const im of n.imgs){const b=await get('img',im.id);if(b)imgs[im.id]=await b2d(b)}
+  saveBlob(new Blob([JSON.stringify({app:'soap-bangsal',v:1,pts:S.pts,cfg:S.cfg,imgs})],{type:'application/json'}),`soap-bangsal-cadangan-${today()}.json`)},
+ inst:async()=>{if(!INST)return;INST.prompt();try{await INST.userChoice}catch(e){}INST=null;render()},
+ delall:b=>{if(!armed(b,'Ketuk lagi untuk menghapus SEMUA'))return;S.pts.forEach(p=>p.notes.forEach(n=>n.imgs.forEach(im=>del('img',im.id))));S.pts=[];save();closeSheet();render();toast('Semua data dihapus')}
+};
+async function importAll(f){try{const o=JSON.parse(await f.text());if(!Array.isArray(o.pts))throw 0;
+ for(const[id,du]of Object.entries(o.imgs||{}))await put('img',id,d2b(du));
+ o.pts.forEach(p=>{const i=S.pts.findIndex(x=>x.id===p.id);if(i>=0)S.pts[i]=p;else S.pts.push(p)});Object.assign(S.cfg,o.cfg||{});
+ await flush();closeSheet();render();toast(o.pts.length+' pasien diimpor')}catch(e){toast('Berkas cadangan tidak valid')}}
+
+document.addEventListener('click',e=>{if(e.target===ov){closeSheet();render();return}const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b,+b.dataset.i,e)}});
+document.addEventListener('input',e=>{const el=e.target,ds=el.dataset,v=el.type==='checkbox'?el.checked:el.value;
+ if(el.id==='q'){S.q=v;$('.cards').innerHTML=listCards();return}
+ if(ds.f!=null){setPath(N(),ds.f,v);$$(`[data-f="${ds.f}"]`).forEach(x=>{if(x!==el&&x.type!=='checkbox')x.value=v})}
+ else if(ds.p!=null){const p=P();p[ds.p]=v;$('#hName').textContent=fullName(p);$('#hSub').textContent=sub(p)}
+ else if(ds.m!=null||ds.l!=null||ds.im!=null){const[i,k]=(ds.m??ds.l??ds.im).split('.');const n=N();(ds.m!=null?n.meds:ds.l!=null?n.lines:n.imgs)[i][k]=v}
+ else if(ds.c!=null)S.cfg[ds.c]=v;
+ else return;save();live()});
+document.addEventListener('change',e=>{const el=e.target;
+ if(el.id==='fImg'){addImgs([...el.files]);el.value=''}
+ else if(el.id==='fImp'&&el.files[0]){importAll(el.files[0]);el.value=''}
+ else if(el.id==='dPick'&&el.value){S.date=el.value;render()}
+ else if(el.dataset.l&&el.dataset.l.endsWith('.nama')){const y=scrollY;render();scrollTo(0,y)}});
+document.addEventListener('paste',e=>{if(S.view!=='pt'||S.tab!=='soap'||!N())return;const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();addImgs(fs)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(vw.classList.contains('show'))A.vclose();else if(ov.classList.contains('show'))A.close()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+
+function sample(){const t=today();return{id:uid(),sample:true,sapa:'Tn.',nama:'Budi Hartono',umur:'58',bb:'65',rm:'00-12-34-56',ruang:'Cempaka',bed:'3',dpjp:'dr. …, Sp.PD',masuk:addD(t,-2),dx:'CAP CURB-65 1; DM tipe 2 hiperglikemia',kom:'Hipertensi',alergi:'',tglop:'',op:'',status:'aktif',
+ notes:[{date:addD(t,-1),S:'Batuk berdahak berkurang, demam (-), sesak (-), makan/minum baik',ku:'Tampak sakit sedang',kes:'CM',gcs:'E4M6V5',ttv:{sys:'134',dia:'82',n:'92',rr:'20',t:'37,4',spo2:'96',o2:'NK 2 lpm'},io:{inn:'2100',urin:'1400',lain:'',jam:'24',iwl:true},pf:PFL.replace('rh -/-, wh -/-\nAbdomen','rh +/- basal kanan, wh -/-\nAbdomen'),labs:{Hb:'12,8',Leu:'15.400',Tromb:'268.000',GDS:'248',Cr:'1,1',Na:'134',K:'3,6'},labx:'',pen:'Ro thorax (H1): infiltrat parakardial kanan',imgs:[],
+  A:'CAP CURB-65 1 — perbaikan klinis\nDM tipe 2 hiperglikemia\nHipertensi terkontrol',Pl:'- Lanjut antibiotik, evaluasi DL besok\n- GDS 3x/hari, titrasi insulin\n- Mobilisasi bertahap',
+  meds:[{nama:'Ceftriaxone 1x2 g IV',mulai:addD(t,-2)},{nama:'Azitromisin 1x500 mg PO',mulai:addD(t,-2)},{nama:'Insulin aspart 3x6 IU SC',mulai:addD(t,-1)},{nama:'Amlodipin 1x10 mg PO',mulai:addD(t,-2)}],lines:[{nama:'IV line',mulai:addD(t,-2)},{nama:'Kateter urin',mulai:addD(t,-2),warna:'kuning jernih'}]}]}}
+
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(S.view==='list')render()});
+addEventListener('appinstalled',()=>{INST=null;render();toast('Aplikasi terpasang')});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{DB=await openDB();const st=await get('kv','state');
+ if(st&&Array.isArray(st.pts)){S.pts=st.pts;Object.assign(S.cfg,st.cfg||{})}else S.pts=[sample()];
+ render();
+ try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+})();
+}
+</script>
+</body>
+</html>
