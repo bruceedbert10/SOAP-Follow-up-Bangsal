@@ -48,6 +48,14 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .st{flex:none;font-size:13px;padding:4px 10px;border-radius:99px;border:1.5px solid var(--acc);color:var(--acc);font-weight:600}
 .st.ok{border-color:var(--ok);color:var(--ok)}.st.warn{border-color:#b07800;color:#b07800}
 .tb{margin:10px 0 0;flex-wrap:nowrap}.tb button{flex:1;flex-direction:column;gap:0;line-height:1.2;padding:6px 8px;font-size:15px}.tb small{font-size:13px;font-weight:400;color:var(--mute)}
+.pnav{max-width:880px;margin:0 auto;padding:8px 14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
+.pnav button{min-height:40px;font-size:14px;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.pnav button:first-child{text-align:left}.pnav button:last-child{text-align:right}.pnav button:disabled{opacity:.35}
+.rgrp{margin:14px 2px 4px;font-weight:700;font-size:15px;color:var(--acc)}.rgrp small{color:var(--mute);font-weight:400}
+.irow{width:100%;justify-content:flex-start;gap:12px;text-align:left;padding:8px 10px;margin-bottom:6px;border-radius:12px}.irow .bed{width:44px;height:44px;font-size:17px}.irow .pc .mut{font-size:13px}
+.irow.cur{border:2px solid var(--acc)}
+@keyframes inR{from{transform:translateX(40px);opacity:.3}}@keyframes inL{from{transform:translateX(-40px);opacity:.3}}
+.inR{animation:inR .18s ease-out}.inL{animation:inL .18s ease-out}
 .sts{flex:none;display:grid;gap:4px;justify-items:end}
 .simb{width:100%;margin:0 0 12px;min-height:48px;border:2px dashed var(--line);font-weight:600}
 .simb.ok{border:2px solid var(--ok);color:var(--ok);background:var(--card)}
@@ -91,10 +99,11 @@ h3 small,.f small{font-weight:400;color:var(--mute);font-size:13px}
 .hld.on{background:#b07800!important;border-color:#b07800!important;color:#fff!important}
 .stopped>input:first-child{text-decoration:line-through;color:var(--mute)}
 .rvg{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-.rvl{display:grid;grid-template-columns:24px 64px minmax(0,1fr);gap:4px 8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--field)}
+.rvl{display:grid;grid-template-columns:24px 84px minmax(0,1fr);gap:4px 8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--field)}
 .rvl input[type=checkbox]{width:22px;height:22px}.rvl small{grid-column:2/-1;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .rvl.flag{background:#fff3b0;color:#111}.rvl.flag input{background:#fff}.rvl.flag small{color:#555}
 .grp{margin:10px 0 2px;font-weight:600;font-size:14px;color:var(--acc)}
+.entr{display:grid;gap:2px}.rvs{margin-top:8px}.rvs textarea{margin-top:4px;font-size:15px}
 .rvo{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px;margin:6px 0}
 details summary{cursor:pointer;font-weight:600;padding:10px 0;font-size:15px}
 .qrbox{display:grid;place-items:center;background:#fff;border-radius:12px;padding:10px;margin:6px 0}
@@ -265,9 +274,13 @@ const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes()
 function simBtn(n){const s=simSt(n);return `<button class="simb ${s}" data-a=simrs>${s==='ok'?`✓ Sudah diisi ke SIMRS · ${hm(n.simrs)}`:s==='stale'?`Catatan diubah setelah diisi ke SIMRS (${hm(n.simrs)}) — ketuk bila sudah diperbarui`:'Tandai sudah diisi ke SIMRS'}</button>`}
 function card(p){const d=today(),n=N(p,d),h=hari(p,d),po=pod(p,d);
  return `<button class=pcard data-a=open data-id="${esc(p.id)}"><span class=bed>${esc(p.bed||'–')}</span><span class=pc><b>${esc(fullName(p))}${p.sample?' <i class=tag>contoh</i>':''}</b><span class=mut>${esc(p.umur?p.umur+' th · ':'')}${esc(p.dx||'Diagnosis belum diisi')}</span><span class=mut>${h>0?'Hari rawat ke-'+h:''}${po!=null&&po>=0?' · POD '+po:''}${p.ruang?' · '+esc(p.ruang):''}</span></span>${p.status==='pulang'?'':`<span class=sts><span class="st ${n?'ok':''}">${n?'FU ✓':'Belum FU'}</span>${n?`<span class="st ${simSt(n)==='ok'?'ok':simSt(n)==='stale'?'warn':''}">${simSt(n)==='ok'?'SIMRS ✓':simSt(n)==='stale'?'SIMRS ubah':'Belum SIMRS'}</span>`:''}</span>`}</button>`}
+const byRB=(a,b)=>String(a.ruang||'~').localeCompare(String(b.ruang||'~'),'id',{sensitivity:'base'})||byBed(a,b);
+const rName=p=>(p.ruang||'').trim()||'Tanpa ruang';
+function grouped(l,fn){let last=null,multi=new Set(l.map(rName)).size>1;return l.map(p=>{const r=rName(p),hd=multi&&r!==last?`<p class=rgrp>${esc(r)} <small>${l.filter(x=>rName(x)===r).length} pasien</small></p>`:'';last=r;return hd+fn(p)}).join('')}
+const ring=p=>S.pts.filter(x=>(x.status==='pulang')===(p.status==='pulang')).sort(byRB);
 function listCards(){let l=S.pts.filter(p=>(S.filter==='pulang')===(p.status==='pulang'));
  if(S.q){const q=S.q.toLowerCase();l=l.filter(p=>[p.nama,p.bed,p.dx,p.rm,p.ruang].join(' ').toLowerCase().includes(q))}
- return l.sort(byBed).map(card).join('')||`<p class=empty>${S.q?'Tidak ditemukan.':'Belum ada pasien. Ketuk <b>+ Pasien</b>.'}</p>`}
+ return grouped(l.sort(byRB),card)||`<p class=empty>${S.q?'Tidak ditemukan.':'Belum ada pasien. Ketuk <b>+ Pasien</b>.'}</p>`}
 function vList(){const d=today(),act=S.pts.filter(p=>p.status!=='pulang'),done=act.filter(p=>N(p,d)).length;
  return `<header class=top><div><h1>SOAP Bangsal</h1><p class=mut>${HARI[parseD(d).getDay()]}, ${dmy(d)} · ${act.length} pasien dirawat · <b class="${act.length&&done===act.length?'okc':''}">${done}/${act.length} sudah follow-up</b> · <b class="${act.length&&act.every(p=>simSt(N(p,d))==='ok')?'okc':''}">${act.filter(p=>simSt(N(p,d))==='ok').length}/${act.length} sudah SIMRS</b></p></div>${INST?'<button class=pri data-a=inst>Pasang aplikasi</button>':''}<button data-a=set>Atur</button></header>
  <main class=wrap>
@@ -278,8 +291,16 @@ function vList(){const d=today(),act=S.pts.filter(p=>p.status!=='pulang'),done=a
  ${S.pts.some(p=>p.sample)?`<p class=note>Pasien bertanda <i class=tag>contoh</i> berisi data contoh — buka lalu hapus di tab Identitas.</p>`:''}
  <div class=cards>${listCards()}</div></main>
  ${S.filter==='aktif'&&done?`<div class=dock><button class=ink data-a=copyall>Salin laporan semua (${done})</button><a class="btn pri" href="${waLink(waAll())}" target=_blank rel=noopener>Kirim ke WhatsApp</a></div>`:''}`}
+function pnav(p){const L=ring(p),i=L.indexOf(p),a=L[i-1],b=L[i+1],lab=x=>x?`${x.bed?'Bed '+esc(x.bed)+' · ':''}${esc((x.nama||'Pasien').split(' ')[0])}`:'';
+ return `<div class=pnav><button data-a=pprev ${a?'':'disabled'} aria-label="Pasien sebelumnya">‹ ${lab(a)}</button><button data-a=pidx>${i+1}/${L.length} · Ruangan</button><button data-a=pnext ${b?'':'disabled'} aria-label="Pasien berikutnya">${lab(b)} ›</button></div>`}
+function goPt(dir){const p=P();if(!p)return;const L=ring(p),q=L[L.indexOf(p)+dir];if(!q){toast(dir>0?'Sudah pasien terakhir':'Sudah pasien pertama');return}
+ S.pid=q.id;render();const m=$('main.wrap');if(m){m.classList.add(dir>0?'inR':'inL')}scrollTo(0,0)}
+function vIdx(){const p=P(),d=today(),L=S.pts.filter(x=>x.status!=='pulang').sort(byRB);
+ return `<h2>Daftar pasien per ruangan</h2>${grouped(L,x=>{const n=N(x,d),s=simSt(n);return `<button class="irow ${x===p?'cur':''}" data-a=pgo data-id="${esc(x.id)}"><span class=bed>${esc(x.bed||'–')}</span><span class=pc><b>${esc(fullName(x))}</b><span class=mut>${esc(x.dx||'')}</span></span><span class=sts><span class="st ${n?'ok':''}">${n?'FU ✓':'Belum FU'}</span>${n?`<span class="st ${s==='ok'?'ok':s==='stale'?'warn':''}">${s==='ok'?'SIMRS ✓':s==='stale'?'SIMRS ubah':'Belum SIMRS'}</span>`:''}</span></button>`})||'<p class=empty>Belum ada pasien dirawat.</p>'}
+ <button data-a=close style="width:100%;margin-top:10px">Tutup</button>`}
 function vPt(){const p=P();
  return `<header class=top><button data-a=back aria-label="Kembali ke daftar">‹ Daftar</button><div><h1 id=hName>${esc(fullName(p))}</h1><p class=mut id=hSub>${esc(sub(p))}</p></div></header>
+ ${pnav(p)}
  <nav class=tabs>${[['soap','SOAP'],['id','Identitas'],['hist','Riwayat & tren']].map(([k,l])=>`<button data-a=tab data-v=${k} class="${S.tab===k?'on':''}">${l}</button>`).join('')}</nav>
  <main class=wrap>${S.tab==='soap'?vSoap(p):S.tab==='id'?vId(p):vHist(p)}</main>
  ${S.tab==='soap'&&N()?`<div class=dock><button class=ink data-a=copy>Salin teks</button><button class=pri data-a=send>Kirim ke WhatsApp</button></div>`:''}`}
@@ -462,7 +483,7 @@ function parseSimrs(text){
  const blocks=ent.map((s,j)=>({i0:s,ls:lines.slice(s,ent[j+1]??lines.length)}));
  if(blocks.length){R.soapie=true;const wt=blocks.filter(b=>/(?:\bTe[a-z]{1,3}\b|\bTD\b)[^\d\n]{0,8}\d{2,3}\s*\/\s*\d{2,3}/i.test(b.ls.join('\n')));const pick=wt.length?wt[wt.length-1]:blocks[blocks.length-1];if(wt.length)ttvText=pick.ls.join('\n');if(!R.date){const m=pick.ls[0].match(/(\d{4})-(\d{2})-(\d{2})/);if(m)R.date=`${m[1]}-${m[2]}-${m[3]}`}}
  const T=(k,label,re,g=1)=>{const m=ttvText.match(re);if(m){const v=g===2?`${m[1]}/${m[2]}`:m[1].replace('.',',');R.ttv.push({k,label,v,flag:k==='td'?!(inRange('sys',m[1])&&inRange('dia',m[2])):!inRange(k,m[1])})}};
- T('td','TD',/(?:\bTe[a-z]{1,3}\b|\bTD\b|Tekanan\s*darah)[^\d\n]{0,8}(\d{2,3})\s*\/\s*(\d{2,3})/i,2);
+ if(/\bTe[a-z]{1,3}\b[^\d\n]{0,8}\d{2,3}\s*\/\s*\d{2,3}/i.test(ttvText))T('td','TD',/\bTe[a-z]{1,3}\b[^\d\n]{0,8}(\d{2,3})\s*\/\s*(\d{2,3})/i,2);else T('td','TD',/(?:\bTD\b|Tekanan\s*darah)[^\d\n]{0,8}(\d{2,3})\s*\/\s*(\d{2,3})/i,2);
  T('n','Nadi',/(?:Nadi|\bHR\b)[^\d\n]{0,16}(\d{2,3})\b/i);
  T('rr','RR',/(?:\bRes[a-z]*|\bRR\b|Pernap?f?asan)[^\d\n]{0,16}(\d{1,2})\b/i);
  T('t','Suhu',/(?:\bSu[hb][a-z]*|Temp)[^\d\n]{0,10}(\d{2}(?:[.,]\d)?)/i);
@@ -480,7 +501,7 @@ function parseSimrs(text){
  R.other=R.other.slice(0,100);
  const D=R.diff;if(Object.keys(D).length>=3)R.diffTxt='Hitung jenis: '+DIFF.map(([k])=>D[k]??'-').join('/');
  if(R.ul.length)R.ulTxt='UL: '+R.ul.map(([k,v])=>`${k} ${/^negatif$/i.test(v)?'(-)':/^positif$/i.test(v)?'(+)':v}`).join(', ');
- const fr=rm=>rm?S.pts.find(p=>String(p.rm||'').replace(/\D/g,'')===rm):null;R.match=fr(R.rm);if(!R.match&&R.rmFlag&&/^1\d{5,}/.test(R.rm)&&fr(R.rm.slice(1))){R.rm=R.rm.slice(1);R.match=fr(R.rm)}
+ if(R.rmFlag&&/^1\d{6}$/.test(R.rm))R.rm=R.rm.slice(1);const fr=rm=>rm?S.pts.find(p=>String(p.rm||'').replace(/\D/g,'')===rm):null;R.match=fr(R.rm);if(!R.match&&R.rmFlag&&/^1\d{5,}/.test(R.rm)&&fr(R.rm.slice(1))){R.rm=R.rm.slice(1);R.match=fr(R.rm)}
  if(R.rm&&R.rmFlag&&!R.match)R.warn.push('Cek No. RM: titik dua sebelum nomor tidak terbaca jelas, bisa ikut terbaca sebagai angka 1.');
  return R}
 
@@ -510,11 +531,11 @@ function vImp(){return `<h2>Impor dari SIMRS</h2>
  <div class=row><button data-a=close>Batal</button><button class=pri data-a=impgo style="flex:1">Baca & periksa</button></div>`}
 function impAdd(fs){fs=fs.filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!fs.length)return;IMP.blobs.push(...fs);const t=$('#impTxt')?.value||'';sheet(vImp());if($('#impTxt'))$('#impTxt').value=t}
 async function impGo(){const txt=($('#impTxt')?.value||'').trim();if(!IMP.blobs.length&&!txt){toast('Tempel screenshot atau teks dulu');return}
- const st=$('#impSt'),btn=$('[data-a=impgo]');if(btn)btn.disabled=true;let all=txt;
- try{for(let i=0;i<IMP.blobs.length;i++){if(st)st.textContent=`Menyiapkan gambar ${i+1}/${IMP.blobs.length}…`;const w=await ocrWorker(impLog);const bmp=await loadBmp(IMP.blobs[i]);const c=prepImg(bmp);const r=await w.recognize(c);all+='\n'+r.data.text}}
+ const st=$('#impSt'),btn=$('[data-a=impgo]');if(btn)btn.disabled=true;let all=txt,KHZ=null;
+ try{for(let i=0;i<IMP.blobs.length;i++){if(st)st.textContent=`Menyiapkan gambar ${i+1}/${IMP.blobs.length}…`;const w=await ocrWorker(impLog);const bmp=await loadBmp(IMP.blobs[i]);const c=prepImg(bmp);const r=await w.recognize(c,{},{blocks:true,text:true});const Wd=ocrWords(r.data,c.width/bmp.width);if(Wd.some(x=>x.k==='subjek')&&Wd.some(x=>x.k==='objek')){if(st)st.textContent='Halaman SOAPIE Khanza terdeteksi — membaca per kolom…';const K=await readKhanzaSoapie(w,c,bmp,Wd);if(K&&K.entries.length){KHZ=K;continue}}all+='\n'+r.data.text}}
  catch(e){if(st)st.textContent='Pembaca gambar gagal dimuat di tampilan ini. Gunakan versi aplikasi terpasang (sekali online untuk unduh pembaca), atau tempel teks.';if(btn)btn.disabled=false;return}
- IMP.res=parseSimrs(all);IMP.raw=all;const r=IMP.res,ex=exactMatch(r);r.exact=ex;
- const why=[];if(r.labs.some(l=>l.flag)||r.ttv.some(t=>t.flag))why.push('ada angka bertanda kuning');if(r.other.some(o=>o.sel))why.push('ada daftar obat yang perlu dicek ejaannya');if(r.rmFlag)why.push('No. RM kurang jelas');if(!r.date)why.push('tanggal pemeriksaan tidak terbaca');if(!r.labs.length&&!r.ttv.length&&!r.diffTxt&&!r.ulTxt)why.push('tidak ada lab/TTV yang terbaca');
+ IMP.res=parseSimrs(all);IMP.raw=all;if(KHZ)soapToR(IMP.res,KHZ);const r=IMP.res,ex=exactMatch(r);r.exact=ex;
+ const why=[];if(r.labs.some(l=>l.flag)||r.ttv.some(t=>t.flag))why.push('ada angka bertanda kuning');if(r.other.some(o=>o.sel))why.push('ada daftar obat yang perlu dicek ejaannya');if(r.rmFlag)why.push('No. RM kurang jelas');if(!r.date)why.push('tanggal pemeriksaan tidak terbaca');if(r.khz)why.push('isi catatan SOAPIE perlu dicek');if(!r.khz&&!r.labs.length&&!r.ttv.length&&!r.diffTxt&&!r.ulTxt)why.push('tidak ada lab/TTV yang terbaca');
  r.why=why;sheet(vReview(r));if(ex&&!why.length){$('#rvD').value=r.date;impApply(true,ex.id)}}
 const normNm=s=>String(s||'').toUpperCase().replace(/[^\p{L} ]/gu,' ').replace(/\s+/g,' ').trim();
 function exactMatch(r){if(!r.rm||!r.nama)return null;const nm=normNm(r.nama);return S.pts.find(p=>String(p.rm||'').replace(/\D/g,'')===r.rm&&normNm(p.nama)===nm)||null}
@@ -530,7 +551,9 @@ function vReview(r){const cur=S.view==='pt'?S.pid:'';const tg=r.match?r.match.id
  <div id=rvNew class=g3 ${tg==='new'?'':'hidden'}><label class=f><span>Sapaan</span><select id=rvSapa>${opts(['Tn.','Ny.','Nn.','An.','By.',''],r.sapa||'Tn.')}</select></label><label class=f><span>Nama</span><input id=rvNama value="${esc(r.nama||'')}"></label><label class=f><span>Umur (th)</span><input id=rvUmur value="${esc(r.umur||'')}" inputmode=decimal></label><label class=f><span>No. RM</span><input id=rvRm ${r.rmFlag?'style="background:#fff3b0;color:#111"':''} value="${esc(r.rm||'')}"></label><label class=f><span>Bed</span><input id=rvBed value="${esc(r.bed||'')}"></label><label class=f><span>Ruang</span><input id=rvRuang value="${esc(r.ruang||'')}"></label><label class=f><span>Tanggal masuk (hari rawat ke-1)</span><input type=date id=rvMasuk value="${esc(r.date||today())}"></label></div>
  ${r.labs.length?`<h3>Laboratorium (${r.labs.length})</h3><div class=rvg>${r.labs.map((l,i)=>row('rvL'+i,l.k,l.v,l.flag,l.src)).join('')}</div>`:''}
  ${r.diffTxt||r.ulTxt?`<h3>Masuk ke "Lab lain"</h3>${r.diffTxt?row('rvDf','Diff',r.diffTxt,false):''}${r.ulTxt?row('rvUl','UL',r.ulTxt,false):''}`:''}
+ ${r.khz?`<h3>Catatan SOAPIE di screenshot (${r.khz.entries.length}) — pilih yang dipakai</h3><div class=entr>${r.khz.entries.map((e,i)=>`<label class=chk><input type=radio name=rvE value=${i} ${i===r.khz.sel?'checked':''}> <span><b>${e.date?dmy(e.date):'tanggal ?'} ${esc(e.time)}</b> · ${esc(e.dok||'')}</span></label>`).join('')}</div>`:''}
  ${r.ttv.length?`<h3>TTV & pemeriksaan</h3><div class=rvg>${r.ttv.map((t,i)=>row('rvV'+i,t.label,t.v,t.flag)).join('')}</div>`:''}
+ ${r.khz?`${r.low&&r.low.length?`<p class=note>Kata yang kurang jelas terbaca — cek di screenshot: <b>${r.low.map(esc).join(', ')}</b></p>`:''}${['S','O','A','P'].map(k=>`<div class=rvs><label class=chk><input type=checkbox id=rvX${k}c checked> <b>${{S:'Subjektif',O:'Pemeriksaan fisik (TTV sudah dipisah di atas)',A:'Assessment',P:'Plan (baris obat dipindah ke Terapi di bawah)'}[k]}</b></label><textarea id=rvX${k} rows=${k==='S'||k==='O'?6:3}>${esc(r.sec[k]||'')}</textarea></div>`).join('')}`:''}
  ${r.other.length?`<details${nothing||r.other.some(o=>o.sel)?' open':''}><summary>${r.soapie?'Isi catatan SOAPIE':'Baris lain'} (${r.other.length}) — tandai sebagai obat, assessment, penunjang…</summary>${r.soapie?'<p class=mut style="font-size:14px;margin:0 0 6px">Baris berdosis dari catatan dokter sudah ditandai <b>Obat</b>. Hapus tanda yang bukan terapi saat ini, dan cek ejaan nama obat.</p>':''}${r.other.map((o,i)=>`${o.grp&&o.grp!==(r.other[i-1]||{}).grp?`<p class=grp>${esc(o.grp)}</p>`:''}<div class=rvo><select id=rvOs${i} aria-label="Jenis baris">${[['','—'],['obat','Obat'],['A','Assessment'],['S','Subjektif'],['pen','Penunjang'],['labx','Lab lain']].map(([v,l])=>`<option value="${v}"${v===o.sel?' selected':''}>${l}</option>`).join('')}</select><input id=rvO${i} value="${esc(o.t)}" aria-label="Isi baris"></div>`).join('')}</details>`:''}
  ${IMP.blobs.length?`<label class=chk><input type=checkbox id=rvImg checked> Lampirkan screenshot ke catatan (untuk dicocokkan / dikirim WA)</label>`:''}
  <div class=row style="margin-top:12px"><button data-a=imp>‹ Ulang</button><button class=pri data-a=impapply style="flex:1">Masukkan ke catatan</button></div>`}
@@ -542,6 +565,7 @@ async function impApply(auto,tgId){const r=IMP.res,tg=tgId||$('#rvT').value,d=$(
  r.labs.forEach((l,i)=>{if(on('rvL'+i)&&val('rvL'+i))n.labs[l.k]=val('rvL'+i)});
  if(r.diffTxt&&on('rvDf'))addLine(n,'labx',val('rvDf'),'Hitung jenis:');
  if(r.ulTxt&&on('rvUl'))addLine(n,'labx',val('rvUl'),'UL:');
+ if(r.khz)for(const[k,f]of[['S','S'],['O','pf'],['A','A'],['P','Pl']])if(on('rvX'+k)&&val('rvX'+k))n[f]=$('#rvX'+k).value.trim();
  r.ttv.forEach((t,i)=>{if(!on('rvV'+i))return;const v=val('rvV'+i);if(!v)return;
   if(t.k==='td'){const m=v.match(/(\d+)\s*\/\s*(\d+)/);if(m){n.ttv.sys=m[1];n.ttv.dia=m[2]}}
   else if(t.k==='gcs')n.gcs=v.replace(/\s+/g,'');else if(t.k==='kes')n.kes=KES.includes(v)?v:n.kes;else if(t.k==='bb'){if(!p.bb)p.bb=v}else n.ttv[t.k]=v});
@@ -549,6 +573,59 @@ async function impApply(auto,tgId){const r=IMP.res,tg=tgId||$('#rvT').value,d=$(
  if($('#rvImg')?.checked)for(const b of IMP.blobs){try{const s=await shrink(b),id=uid();await put('img',id,s);newImgs.push(id);n.imgs.push({id,lab:'Lab',cap:'SIMRS '+dm(d)})}catch(e){}}
  S.lastImp=auto?{pid:p.id,date:d,snap,imgs:newImgs}:null;
  await flush();IMP.blobs=[];IMP.res=null;closeSheet();S.pid=p.id;S.view='pt';S.tab='soap';S.date=d;render();scrollTo(0,0);toast(auto?`Otomatis dimasukkan ke ${fullName(p)} · ${dmy(d)}`:'Data SIMRS dimasukkan — cek lalu lengkapi')}
+
+/* ---------- Pembaca khusus Riwayat S.O.A.P.I.E Khanza (per sel) ---------- */
+const DICT='nyeri dada kiri kanan sejak menarik napas nafas sesak terutama aktivitas keluhan kepala seperti terkait tengkuk batuk berdahak riwayat keringat dingin mual muntah akibat mengonsumsi alkohol tampak mabuk normal batas dalam demam lemas pusing perut nafsu makan minum tidur sakit sedang berat ringan pemeriksaan fisik meningkat pembesaran tiroid reguler murmur gallop soepel supel akral hangat edema detik extremitas ekstremitas kesadaran compos mentis vulnus laceratum excoriatum pedis dextra sinistra antebrachii digiti lokalis pingsan kejang robek luka lecet trauma pasien datang dengan hari minggu bulan tahun lalu observasi omeprazole ondansetron ondancetron ketorolac ranitidin ceftriaxone seftriakson paracetamol parasetamol furosemid asering ringer laktat metamizol dexamethasone deksametason tetagam hecting penolakan pembersihan makro mikro conjunctiva konjungtiva anemis sklera ikterik vesikuler ronkhi wheezing distensi epigastrium hepar lien teraba membesar berkurang membaik perbaikan terpasang tertusuk ditekan menjalar hilang timbul sesekali disertai mengeluh menolak dirawat inap jalan rujuk kontrol lanjut terapi instruksi dokter pantau tanda vital tetesan infus kateter produksi berdahak dimakan menit tekanan darah kaki tangan kepala leher mata hidung telinga mulut perut pinggang punggung bengkak lemah berkunjung muntah sesak keluhan lalu sakit fisik kelenjar getah bening tiroid kesan sedang dengan tanpa pasien tidak ada yang dan atau saat lain sampai isi apa jam kali sudah belum masih juga hanya bila jika untuk dari pada oleh agar karena setelah sebelum selama sering jarang kadang lebih kurang baik buruk post smrs rpt rpo rpk rpd kgb pulmo tensi ivfd tpm inj mmhg cor ves gcs spo crt nadi suhu respirasi airway breathing circulation clear status keadaan umum'.split(' ');
+function fixClin(t,low){const lowS=new Set((low||[]).map(w=>w.toLowerCase().replace(/[^a-z]/g,'')));
+ t=t.replace(/\{/g,'(').replace(/\}/g,')').replace(/[©®]/g,'').replace(/\(4\)/g,'(+)').replace(/\(([+4])\/([+4])\)/g,'(+/+)').replace(/\(\s*\)/g,'(-)').replace(/\(-\/\)/g,'(-/-)').replace(/\(-\/9\)/g,'(-/-)').replace(/\bo\(-\)/g,'g(-)').replace(/\bYes\s*\(/g,'Ves (').replace(/\b(\d+)(\s+)han\b/g,'$1$2hari').replace(/\bmua\s+muntah/g,'mual muntah').replace(/^[«»•~]+\s*/gm,'').replace(/-f-/g,'-/-')
+  .replace(/\b[S5]1[S5]\.?2\b/g,'S1S2').replace(/\bS[pP]?[O0]{1,2}2\b/g,'SpO2').replace(/\bSubu\(/g,'Suhu(').replace(/\bTingg\/?\(/g,'Tinggi(').replace(/\(f\s*menit/g,'(/menit').replace(/\bRespir\s+asi/g,'Respirasi').replace(/\bTens\s*:/g,'Tensi :')
+  .replace(/\bmm[i1lI]?[gq]\b/g,'mmHg').replace(/\bx\/men?i?t\b/g,'x/menit').replace(/\(RT\b/g,'CRT').replace(/\bth(?=\s*[-+]\/[-+])/g,'rh').replace(/\bBAX\b/g,'BAK').replace(/\bBAE\b/g,'BAB').replace(/\b[TI]VFD\b/g,'IVFD')
+  .replace(/^([-•*~]\s*)?(?:[IiNn]n?[j)l]\)?\.?|nj\.?)\s+/gm,'$1Inj. ').replace(/\bNa[dcl]{1,2}\b/g,'NaCl').replace(/NaCl\s*0[.,][5-8]\s*%/g,'NaCl 0.9%').replace(/\b[Z2][U0O]\s*tpm\b/g,'20 tpm').replace(/\bJ[vV]?[PpE]\b(?=\s+tidak|\s+\d|\s*:)/g,'JVP')
+  .replace(/([a-z])!(?=[\s,.)]|$)/gm,'$1l').replace(/\b(tampak|Tampak)\s+[a-z]{3,5}\s+(ringan|sedang|berat)\b/g,'$1 sakit $2');
+ const fix=w=>{const lw=w.toLowerCase();if(DICT.includes(lw))return w;let best=null,bd=9,tie=false;for(const d of DICT){if(Math.abs(d.length-lw.length)>2)continue;const e=lev(lw,d)+(d[0]===lw[0]?0:1);if(e<bd){bd=e;best=d;tie=false}else if(e===bd&&d!==best)tie=true}
+  const lim=lw.length>=4?2:1;if(best&&!tie&&bd<=lim&&(bd<2||lw[0]===best[0]||lw.length>=6&&lev(lw,best)===1))return w===w.toUpperCase()&&w.length>1?best.toUpperCase():w[0]===w[0].toUpperCase()?best[0].toUpperCase()+best.slice(1):best;return w};
+ return t.replace(/[A-Za-z]{3,}/g,w=>{const lw=w.toLowerCase();if(lowS.has(lw)||lowS.has(lw.replace(/l$/,'')))return fix(w);if(lw.length>=5&&!DICT.includes(lw)){const f=fix(w);if(f!==w&&lev(lw,f.toLowerCase())===1&&f[0].toLowerCase()===lw[0])return f}return w})}
+function ocrWords(data,sc){const W=[];for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)for(const x of l.words)W.push({t:x.text,k:keyOf(x.text),c:x.confidence,x0:x.bbox.x0,y0:x.bbox.y0,x1:x.bbox.x1,y1:x.bbox.y1,cx:(x.bbox.x0+x.bbox.x1)/2,cy:(x.bbox.y0+x.bbox.y1)/2});return W}
+function rowsIn(W,L,R,y0,y1,lh){const ys=W.filter(x=>x.x0>=L-2&&x.x1<=R+lh&&x.cy>y0&&x.cy<y1&&/[A-Za-z0-9]{2,}/.test(x.t)).map(x=>x.cy).sort((a,b)=>a-b);let n=0,last=-1e9;for(const y of ys){if(y-last>lh*.6){n++;last=y}}return n}
+function stretch(c){const d=document.createElement('canvas');d.width=c.width;d.height=c.height;const x=d.getContext('2d');x.drawImage(c,0,0);const im=x.getImageData(0,0,d.width,d.height),p=im.data;for(let i=0;i<p.length;i+=4){const o=Math.min(255,Math.max(0,(p[i]-60)*1.6));p[i]=p[i+1]=p[i+2]=o}x.putImageData(im,0,0);return d}
+async function readKhanzaSoapie(w,c,bmp,W){const sc=c.width/bmp.width;let cS=null;
+ const LBL=[['tgl',k=>/^tang/.test(k)],['dok',k=>/^dok|^param/.test(k)],['S',k=>/^s[uv]bj?e?/.test(k)&&k.length>=4&&lev(k,'subjek')<=2],['O',k=>/^obj/.test(k)||lev(k,'objek')<=1],['A',k=>/^ase?s/.test(k)||lev(k,'asesmen')<=2],['P',k=>k==='plan'||lev(k,'plan')<=1&&k.length===4],['I',k=>/^inst/.test(k)],['E',k=>/^eval/.test(k)]];
+ const labOf=x=>{for(const[l,f]of LBL)if(x.k&&f(x.k))return l;return null};const cand=W.map(x=>({x,l:labOf(x)})).filter(o=>o.l);
+ const lh0=W.filter(x=>x.k==='objek'||/^obj/.test(x.k)).map(x=>x.y1-x.y0)[0]||12*sc;const groups=[];
+ for(const o of cand.filter(o=>o.l)){let g=groups.find(g=>Math.abs(g.cy-o.x.cy)<lh0*.8);if(!g){g={cy:o.x.cy,y0:o.x.y0,y1:o.x.y1,H:{}};groups.push(g)}if(!g.H[o.l])g.H[o.l]=o.x;g.y0=Math.min(g.y0,o.x.y0);g.y1=Math.max(g.y1,o.x.y1)}
+ const rows=groups.filter(g=>['S','O','A','P'].filter(k=>g.H[k]).length>=3).sort((a,b)=>a.cy-b.cy);if(!rows.length)return null;
+ const cx={};for(const[l]of LBL){const v=rows.map(r=>r.H[l]&&r.H[l].cx).filter(Boolean).sort((a,b)=>a-b);if(v.length)cx[l]=v[v.length>>1]}
+ const ks=Object.keys(cx).sort((a,b)=>cx[a]-cx[b]),cs=ks.map(k=>cx[k]),lh=rows[0].y1-rows[0].y0,out={entries:[]};
+ const last=rows[rows.length-1].cy,ends=W.filter(x=>x.cy>last+lh*3&&/^(terakhir|nomor|semua|dikembangkan|admin|riwayatterakhir)/.test(x.k)).map(x=>x.y0);const tableEnd=ends.length?Math.min(...ends)-lh*.6:c.height;
+ const lefts=ks.map((k,j)=>{if(!j)return cs[0]-(cs[1]-cs[0])/2;const gap=cs[j]-cs[j-1],mid=(cs[j-1]+cs[j])/2,lo=mid-gap*.1,hi=mid+gap*.35;
+  const xs=W.filter(x=>x.cy>rows[0].y1&&x.cy<tableEnd&&x.x0>lo&&x.x0<hi).map(x=>x.x0);let best=null,bn=0;for(const v of xs){const n=xs.filter(u=>Math.abs(u-v)<3*sc).length;if(n>bn||n===bn&&v<best){bn=n;best=v}}return bn>=2?best-3*sc:mid});
+ for(let i=0;i<rows.length;i++){const y0=rows[i].y1+lh*.3,y1=i+1<rows.length?rows[i+1].y0-lh*.4:tableEnd;if(y1-y0<lh)continue;const e={};
+  for(let j=0;j<ks.length;j++){const L=Math.max(0,lefts[j]),R=j<ks.length-1?lefts[j+1]-sc:Math.min(c.width,cs[j]+(cs[j]-cs[j-1])/2);if(R-L<10)continue;
+   const rect={left:Math.round(L),top:Math.round(y0),width:Math.round(R-L),height:Math.round(y1-y0)},exp=rowsIn(W,L,R,y0,y1,lh);
+   let r=await w.recognize(c,{rectangle:rect},{blocks:true,text:true});const nl=x=>x.data.text.split('\n').filter(l=>l.trim()).length;
+   if(nl(r)<exp){if(!cS)cS=stretch(c);const r2=await w.recognize(cS,{rectangle:rect},{blocks:true,text:true});if(nl(r2)>nl(r))r=r2}
+   if(nl(r)<exp)e.miss=(e.miss||0)+exp-nl(r);
+   const low=ocrWords(r.data,sc).filter(x=>x.c<85&&/[a-z]{3,}/i.test(x.t)).map(x=>x.t.replace(/[^A-Za-z]/g,''));
+   e[ks[j]]={raw:r.data.text.split('\n').map(l=>l.trim()).filter(Boolean).join('\n'),low}}
+  const dt=(e.tgl?.raw||'').match(/(\d{4})-(\d{2})-(\d{2})\D+(\d{2}:\d{2})/);const dk=(e.dok?.raw||'').split('\n').find(l=>/\b(dr|Dr|DR)\.?\s/.test(l))||(e.dok?.raw||'').split('\n').slice(-1)[0]||'';
+  const fx=k=>e[k]?fixClin(e[k].raw,e[k].low):'';out.entries.push({date:dt?`${dt[1]}-${dt[2]}-${dt[3]}`:'',time:dt?dt[4]:'',dok:dk.replace(/[^\p{L} .,]/gu,'').trim(),isDr:/\bdr\.?\s/i.test(dk),miss:e.miss||0,S:fx('S'),O:fx('O'),A:fx('A'),P:fx('P'),I:fx('I'),E:fx('E'),low:[...new Set(['S','O','A','P'].flatMap(k=>(e[k]?.low||[])))]})}
+ const rows0={s:{y0:rows[0].y0}};
+ // baris identitas di atas tabel: dibaca ulang lebih besar & kontras
+ const lab=W.filter(x=>/^pas[il1]?e?n$/.test(x.k)&&x.cy<rows0.s.y0&&!W.some(z=>z.k==='nama'&&Math.abs(z.cy-x.cy)<lh&&z.x1<x.x0)&&W.some(z=>Math.abs(z.cy-x.cy)<lh&&z.x0>x.x1&&z.x0-x.x1<lh*12&&/\d{5,}/.test(z.t))).sort((a,b)=>a.x0-b.x0)[0];
+ if(lab){const y=lab.cy/sc,hh=(lab.y1-lab.y0)/sc,sy=Math.max(0,y-hh*1.6),sh=hh*3.2,sw=bmp.width*.6,K=4,cv=document.createElement('canvas');cv.width=Math.round(sw*K);cv.height=Math.round(sh*K);const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bmp,0,sy,sw,sh,0,0,cv.width,cv.height);
+  const d=x.getImageData(0,0,cv.width,cv.height),p=d.data;for(let i=0;i<p.length;i+=4){const v=p[i]*.3+p[i+1]*.59+p[i+2]*.11,o=Math.min(255,Math.max(0,(v-60)*1.6));p[i]=p[i+1]=p[i+2]=o}x.putImageData(d,0,0);
+  const t=(await w.recognize(cv)).data.text.replace(/\n/g,' ');out.hdrTxt=t;const m=t.match(/[Pp]as[il1]?e?n\W{0,8}?(\d{5,10})\W+([A-Z][A-Z .'`-]{2,}?[A-Z])(?=\s{2,}|\s*[&|(@]|$)/);
+  if(m){out.rm=m[1];out.nama=title(m[2].replace(/\s+/g,' '))}const bd=t.match(/(\d{4})-(\d{2})-(\d{2})/);if(bd){const b=new Date(+bd[1],bd[2]-1,+bd[3]),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;out.umur=String(a)}
+  const jk=t.match(/\(\s*([LP])\s*\)|J\.?\s*K\.?\W{0,4}([LP])\b/);if(jk)out.jk=jk[1]||jk[2]}
+ return out}
+function soapToR(R,K){R.khz=K;R.soapie=true;if(K.rm){R.rm=K.rm;R.rmFlag=false}if(K.nama)R.nama=K.nama;if(K.umur)R.umur=K.umur;if(K.jk){R.jk=K.jk;const a=+R.umur;R.sapa=a<1?'By.':a<18?'An.':K.jk==='L'?'Tn.':'Ny.'}
+ const L=K.entries.map((e,i)=>({e,i})).filter(x=>x.e.date).sort((a,b)=>(a.e.date+a.e.time<b.e.date+b.e.time?1:-1));K.sel=L.length?L[0].i:0;applySel(R)}
+const PFSKIP=/^(Suhu|Tensi|Tens|Nadi|Respirasi|Tinggi|Tingg|Berat|SpO2|Sp02|GCS|Kesadaran)\W*[(:]/i;
+function applySel(R){const K=R.khz,e=K.entries[K.sel];if(!e)return;R.date=e.date||R.date;
+ const ttv=parseSimrs(e.O).ttv;R.ttv=ttv;R.labs=[];R.diffTxt='';R.ulTxt='';
+ const pl=e.P.split('\n').map(l=>l.replace(/^[-•*~]+\s*/,'').trim()).filter(Boolean),DOSE=/\b\d+\s*[x×]\s*\d|\d(?:[.,]\d+)?\s*(mg|mcg|g|gr|gram|IU|unit|cc|ml|tab|amp|ampul|vial|tts|puff|tpm|%)\b|^(inj|iv|po|drip|ivfd|tab|syr)\b/i;
+ R.sec={S:e.S,O:e.O.split('\n').filter(l=>!PFSKIP.test(l.trim())).join('\n'),A:e.A,P:pl.filter(l=>!DOSE.test(l)).join('\n')};R.other=pl.filter(l=>DOSE.test(l)&&(l.match(/\p{L}/gu)||[]).length>=3).map(t=>({t,grp:'Plan → Terapi',sel:'obat'}));
+ if(e.miss)R.warn.push(`Sekitar ${e.miss} baris mungkin terlewat dibaca. Cocokkan dengan screenshot.`);if(e.I)R.other.push(...e.I.split('\n').filter(l=>(l.match(/\p{L}/gu)||[]).length>=3).map(t=>({t,grp:'Inst/Impl',sel:''})));R.match=null;const fr=rm=>rm?S.pts.find(p=>String(p.rm||'').replace(/\D/g,'')===rm):null;R.match=fr(R.rm);const all=e.S+'\n'+e.O+'\n'+e.A+'\n'+e.P;R.low=[...new Set(e.low.filter(w=>w.length>2&&new RegExp('\\b'+w+'\\b').test(all)&&!DICT.includes(w.toLowerCase())))]}
 
 /* ---------- Pindah data PC ⇄ HP lewat QR (tanpa server) ---------- */
 async function zip(str){const u=new TextEncoder().encode(str);if(!window.CompressionStream)return 'J'+b64u(u);const s=new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'Z'+b64u(new Uint8Array(await new Response(s).arrayBuffer()))}
@@ -624,6 +701,8 @@ const A={
  cdl:async()=>{const p=P(),n=N(),b=await collage(p,n);if(b)saveBlob(b,`FU-bed-${p.bed||'x'}-${n.date}.jpg`)},
  dlall:async()=>{const n=N();for(let i=0;i<n.imgs.length;i++)await A.idl(null,i)},
  copy:()=>copyText(waText(P(),N())),
+ pprev:()=>goPt(-1),pnext:()=>goPt(1),pidx:()=>{sheet(vIdx());$('.sh .cur')?.scrollIntoView({block:'center'})},
+ pgo:b=>{closeSheet();S.pid=b.dataset.id;S.view='pt';render();scrollTo(0,0)},
  simrs:()=>{const n=N();if(!n)return;if(simSt(n)==='ok'){n.simrs=null;toast('Tanda SIMRS dihapus')}else{n.simrs=Date.now();n.ed=0;toast('Ditandai sudah diisi ke SIMRS')}save();const s=$('#simS');if(s)s.innerHTML=simBtn(n);const b=$('.wrap>.simb');if(b)b.outerHTML=simBtn(n)},
  imp:()=>{if(!IMP.open){IMP.blobs=[];IMP.res=null}IMP.open=true;sheet(vImp())},
  impdel:(b,i)=>{IMP.blobs.splice(i,1);sheet(vImp())},
@@ -669,11 +748,16 @@ document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='fImg'){addImgs([...el.files]);el.value=''}
  else if(el.id==='fImp2'){impAdd([...el.files]);el.value=''}
  else if(el.id==='rvT'){$('#rvNew').hidden=el.value!=='new'}
+ else if(el.name==='rvE'&&IMP.res&&IMP.res.khz){IMP.res.khz.sel=+el.value;applySel(IMP.res);const t=$('#rvT').value;sheet(vReview(IMP.res));$('#rvT').value=t;$('#rvNew').hidden=t!=='new'}
  else if(el.id==='fImp'&&el.files[0]){importAll(el.files[0]);el.value=''}
  else if(el.id==='dPick'&&el.value){S.date=el.value;render()}
  else if(el.dataset.l&&el.dataset.l.endsWith('.nama')){const y=scrollY;render();scrollTo(0,y)}});
 document.addEventListener('paste',e=>{if(IMP.open&&$('#impTxt')){const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();impAdd(fs)}return}if(ov.classList.contains('show'))return;if(S.view!=='pt'||S.tab!=='soap'||!N())return;const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();addImgs(fs)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(vw.classList.contains('show'))A.vclose();else if(ov.classList.contains('show'))A.close()}});
+{let sx=0,sy=0,st=0,ok=false;
+ document.addEventListener('touchstart',e=>{const t=e.touches[0];ok=S.view==='pt'&&e.touches.length===1&&!ov.classList.contains('show')&&!vw.classList.contains('show')&&!e.target.closest('input,textarea,select,.scroll,.imgs,.chips,.tabs,.pnav');if(ok){sx=t.clientX;sy=t.clientY;st=Date.now()}},{passive:true});
+ document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*.5&&Date.now()-st<700)goPt(dx<0?1:-1)},{passive:true})}
+document.addEventListener('keydown',e=>{if(S.view==='pt'&&e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!ov.classList.contains('show')){e.preventDefault();goPt(e.key==='ArrowRight'?1:-1);return}
+ if(e.key==='Escape'){if(vw.classList.contains('show'))A.vclose();else if(ov.classList.contains('show'))A.close()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 
 function sample(){const t=today();return{id:uid(),sample:true,sapa:'Tn.',nama:'Budi Hartono',umur:'58',bb:'65',rm:'00-12-34-56',ruang:'Cempaka',bed:'3',dpjp:'dr. …, Sp.PD',masuk:addD(t,-2),dx:'CAP CURB-65 1; DM tipe 2 hiperglikemia',kom:'Hipertensi',alergi:'',tglop:'',op:'',status:'aktif',
