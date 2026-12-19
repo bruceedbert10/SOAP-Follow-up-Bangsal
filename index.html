@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SOAP Bangsal</title>
-<meta name="claude:search" content="Alat catatan follow-up pasien rawat inap berformat SOAP untuk dipakai di samping tempat tidur saat visite. Menyimpan daftar pasien per bed, membawa data hari sebelumnya, menghitung hari rawat, POD, MAP, balans cairan, produksi urin dan tren lab. Lampiran screenshot lab dan foto rontgen bisa digabung jadi satu gambar berlabel, dan teks SOAP siap disalin ke WhatsApp. Mirip lembar visite atau ward round notes.">
+<meta name="claude:search" content="Alat catatan follow-up pasien rawat inap berformat SOAP untuk dipakai di samping tempat tidur saat visite. Menyimpan daftar pasien per bed, membawa data hari sebelumnya, menghitung hari rawat, POD, MAP, balans cairan, produksi urin dan tren lab. Lampiran screenshot lab dan foto rontgen bisa digabung jadi satu gambar berlabel, dan teks SOAP siap disalin ke WhatsApp. Bisa membaca screenshot hasil lab dan layar SIMRS langsung di perangkat, serta memindahkan data PC ke HP lewat QR berjalan. Mirip lembar visite atau ward round notes.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ff4f00">
 <meta name="mobile-web-app-capable" content="yes">
@@ -84,6 +84,15 @@ h3 small,.f small{font-weight:400;color:var(--mute);font-size:13px}
 .stp.on{background:#d12d00!important;border-color:#d12d00!important;color:#fff!important}
 .hld.on{background:#b07800!important;border-color:#b07800!important;color:#fff!important}
 .stopped>input:first-child{text-decoration:line-through;color:var(--mute)}
+.rvg{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.rvl{display:grid;grid-template-columns:24px 64px minmax(0,1fr);gap:4px 8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--field)}
+.rvl input[type=checkbox]{width:22px;height:22px}.rvl small{grid-column:2/-1;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.rvl.flag{background:#fff3b0;color:#111}.rvl.flag input{background:#fff}.rvl.flag small{color:#555}
+.grp{margin:10px 0 2px;font-weight:600;font-size:14px;color:var(--acc)}
+.rvo{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px;margin:6px 0}
+details summary{cursor:pointer;font-weight:600;padding:10px 0;font-size:15px}
+.qrbox{display:grid;place-items:center;background:#fff;border-radius:12px;padding:10px;margin:6px 0}
+.qrbox canvas{width:min(100%,360px);height:auto;image-rendering:pixelated}
 .dayc{font-weight:700;color:var(--acc);text-align:center;font-variant-numeric:tabular-nums}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:15px}.chk input{width:22px;height:22px;flex:none;margin-top:1px}
 .dnav{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;margin-bottom:10px}
@@ -103,7 +112,7 @@ table.tr{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nu
 .hrow>div{flex:1;display:grid}.hrow .mut{font-size:14px}
 #ov{position:fixed;inset:0;background:rgb(0 0 0/.5);display:none;z-index:20;align-items:flex-end;justify-content:center}
 #ov.show{display:flex}
-.sh{background:var(--card);width:100%;max-width:580px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sh{background:var(--card);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 .sh .stp{border-top:1px solid var(--line);padding:10px 0}
 #vw{position:fixed;inset:0;background:#000;z-index:25;display:none;overflow:auto;color:#fff}
 #vw.show{display:block}#vw img{display:block;max-width:100%;margin:0 auto}
@@ -140,8 +149,8 @@ const KU=['Tampak sakit ringan','Tampak sakit sedang','Tampak sakit berat','Baik
 const SEV=KU.slice(0,4);
 const KES=['CM','Apatis','Somnolen','Sopor','Koma','Delirium'];
 const TTV=[['sys','TD sistol','mmHg'],['dia','TD diastol','mmHg'],['n','Nadi','x/mnt'],['rr','RR','x/mnt'],['t','Suhu','°C'],['spo2','SpO₂','%']];
-const LABS=[['Hb','g/dL'],['Ht','%'],['Leu','/µL'],['Tromb','/µL'],['GDS','mg/dL'],['Ur','mg/dL'],['Cr','mg/dL'],['Na','mmol/L'],['K','mmol/L'],['Cl','mmol/L'],['SGOT','U/L'],['SGPT','U/L'],['Alb','g/dL'],['CRP','mg/L']];
-const LG=[['Hb','Ht','Leu','Tromb'],['GDS','Ur','Cr','SGOT','SGPT','Alb','CRP'],['Na','K','Cl']];
+const LABS=[['Hb','g/dL'],['Ht','%'],['Leu','/µL'],['Tromb','/µL'],['Eri','juta/µL'],['MCV','fL'],['MCH','pg'],['MCHC','g/dL'],['GDS','mg/dL'],['Ur','mg/dL'],['Cr','mg/dL'],['Na','mmol/L'],['K','mmol/L'],['Cl','mmol/L'],['SGOT','U/L'],['SGPT','U/L'],['Alb','g/dL'],['CRP','mg/L']];
+const LG=[['Hb','Ht','Leu','Tromb','Eri','MCV','MCH','MCHC'],['GDS','Ur','Cr','SGOT','SGPT','Alb','CRP'],['Na','K','Cl']];
 const IMGL=['Lab','Rontgen','EKG','CT/MRI','USG','Luka/klinis','Lainnya'];
 const CHIPS=['Tidak ada keluhan','Keluhan berkurang','Demam (-)','Sesak (-)','Nyeri (-)','Mual/muntah (-)','Makan/minum baik','BAB/BAK lancar','Flatus (+)','Mobilisasi (+)'];
 const ALAT=['IV line','Kateter urin','NGT','Syringe pump','CVC','Drain','O₂'];
@@ -255,6 +264,7 @@ function vList(){const d=today(),act=S.pts.filter(p=>p.status!=='pulang'),done=a
  <main class=wrap>
  ${DB?'':`<p class=note>Penyimpanan browser tidak tersedia di tampilan ini — data hilang saat halaman ditutup. Gunakan <b>Atur → Ekspor cadangan</b>.</p>`}
  <div class=tools><input id=q type=search placeholder="Cari nama, bed, diagnosis…" value="${esc(S.q)}" aria-label="Cari pasien"><button class=pri data-a=newp>+ Pasien</button></div>
+ <div class=row style="margin:10px 0 0"><button data-a=imp style="flex:1">Impor dari SIMRS</button><button data-a=qrsend style="flex:1">Kirim ke HP</button><button data-a=qrrecv style="flex:1">Terima</button></div>
  <div class=seg><button data-a=filt data-v=aktif class="${S.filter==='aktif'?'on':''}">Dirawat (${act.length})</button><button data-a=filt data-v=pulang class="${S.filter==='pulang'?'on':''}">Pulang (${S.pts.length-act.length})</button></div>
  ${S.pts.some(p=>p.sample)?`<p class=note>Pasien bertanda <i class=tag>contoh</i> berisi data contoh — buka lalu hapus di tab Identitas.</p>`:''}
  <div class=cards>${listCards()}</div></main>
@@ -289,7 +299,7 @@ function vSoap(p){const d=S.date,n=N(p,d),v=prevNote(p,d),h=hari(p,d),po=pod(p,d
  <div class=g><label class=f><span>Intake <small>mL</small></span><input data-f=io.inn inputmode=decimal value="${esc(n.io.inn??'')}" placeholder="${esc(v?.io?.inn??'')}"></label><label class=f><span>Urin <small>cc</small></span><input data-f=io.urin inputmode=decimal value="${esc(n.io.urin??'')}" placeholder="${esc(v?.io?.urin??'')}"></label><label class=f><span>Output lain <small>mL</small></span><input data-f=io.lain inputmode=decimal value="${esc(n.io.lain??'')}" placeholder="drain/muntah"></label><label class=f><span>Periode <small>jam</small></span><input data-f=io.jam inputmode=decimal value="${esc(n.io.jam??'24')}"></label></div>
  <label class=chk><input type=checkbox data-f=io.iwl ${n.io.iwl?'checked':''}> Masukkan IWL ke output (15 mL/kgBB/24 jam; +200 mL/24 jam per 1 °C di atas 37 °C)</label>
  <p class=calc id=cIo></p>
- <h3>Laboratorium ${dm(d)} <small>baris kecil = hasil sebelumnya</small></h3>
+ <h3>Laboratorium ${dm(d)} <small>baris kecil = hasil sebelumnya</small><button class=sm data-a=imp>Impor dari SIMRS</button></h3>
  <div class=g>${LABS.map(([k,u])=>{const pl=prevLab(p,d,k);return `<label class=f><span>${k} <small>${u}</small></span><input data-f="labs.${k}" inputmode=decimal value="${esc(n.labs[k]??'')}"><small class=pv>${pl?`${dm(pl.date)}: ${esc(pl.v)}`:''}</small></label>`}).join('')}</div>
  <label class=f><span>Lab lain</span><textarea data-f=labx rows=2 placeholder="mis. AGD, urinalisis, kultur, PT/APTT">${esc(n.labx)}</textarea></label>
  <label class=f><span>Penunjang (bacaan rontgen, EKG, USG, CT)</span><textarea data-f=pen rows=2>${esc(n.pen)}</textarea></label>
@@ -345,6 +355,7 @@ function vSend(){const p=P(),n=N(),k=n.imgs.length;
  ${navigator.share?`<button class=pri data-a=share style="width:100%;margin-top:12px">Bagikan teks${k?` + ${k} gambar`:''} sekaligus</button><p class=mut style="font-size:14px">Pilih WhatsApp lalu chat tujuan — teks ikut sebagai keterangan gambar. Bila menu bagikan tidak muncul, pakai langkah di bawah.</p>`:''}
  <div class=stp><b>1 · Teks</b><div class=row><button data-a=copy>Salin teks</button><a class=btn id=waL href="${waLink(waText(p,n))}" target=_blank rel=noopener>Buka WhatsApp + teks</a></div></div>
  ${k?`<div class=stp><b>2 · Gambar (${k})</b><div class=row><button data-a=ccopy>Salin gambar gabungan</button><button data-a=cdl>Unduh gabungan</button><button data-a=dlall>Unduh terpisah</button></div><p class=mut style="font-size:14px;margin:6px 0 0">Gambar gabungan = semua lampiran dalam satu gambar berlabel nama pasien, bed dan tanggal — cukup sekali kirim.</p></div>`:''}
+ <div class=stp><b>Salin per kolom SOAPIE Khanza</b><div class=row>${['S','O','A','P'].map(k=>`<button class=sm data-a=kcol data-v=${k} style="flex:1">${k}</button>`).join('')}</div><p class=mut style="font-size:14px;margin:6px 0 0">Tanpa tanda * dan _ WhatsApp, siap tempel ke kolom Subjek / Objek / Asesmen / Plan.</p></div>
  <button data-a=close style="width:100%;margin-top:8px">Tutup</button>`}
 
 function render(){if(S.view==='pt'&&!P())S.view='list';app.innerHTML=S.view==='list'?vList():vPt();
@@ -361,7 +372,7 @@ function live(){if(S.view!=='pt'||S.tab!=='soap')return;const p=P(),n=N();if(!n)
 /* ---------- helpers: clipboard, files, images ---------- */
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2600)}
 function sheet(h){ov.innerHTML=`<div class=sh>${h}</div>`;ov.classList.add('show')}
-function closeSheet(){ov.classList.remove('show');ov.innerHTML=''}
+function closeSheet(){if(onClose){const f=onClose;onClose=null;try{f()}catch(e){}}IMP.open=false;ov.classList.remove('show');ov.innerHTML=''}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Teks disalin — tempel di WhatsApp');return}catch(e){}
  const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();toast(ok?'Teks disalin — tempel di WhatsApp':'Gagal menyalin — tahan & pilih teks pratinjau')}
 function b2d(b){return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
@@ -391,6 +402,175 @@ function copyImg(pr,dlAct,i){const fb=()=>pr.then(b=>{if(b){openViewer(URL.creat
   navigator.clipboard.write([new ClipboardItem({'image/png':pr.then(b=>{if(!b)throw 0;return toPng(b)})})]).then(()=>toast('Gambar disalin — tempel di chat WhatsApp')).catch(fb)}catch(e){fb()}}
 function armed(b,l){if(b.dataset.arm)return true;b.dataset.arm=1;const o=b.textContent;b.textContent=l||'Ketuk lagi untuk konfirmasi';setTimeout(()=>{delete b.dataset.arm;b.textContent=o},3500);return false}
 function setPath(o,path,v){const k=path.split('.');let t=o;while(k.length>1){const a=k.shift();t=t[a]=t[a]||{}}t[k[0]]=v}
+
+/* ---------- Impor dari SIMRS (baca gambar di perangkat, tanpa server) ---------- */
+const SYN=[['Hb',['haemoglobin','hemoglobin','hgb','hb']],['Ht',['haematokrit','hematokrit','hematocrit','hct','ht']],['Leu',['leukosit','lekosit','leucocyte','leukocyte','wbc']],['Tromb',['trombosit','thrombosit','thrombocyte','platelet','plt']],['Eri',['eritrosit','erytrosit','erythrocyte','rbc']],['MCHC',['mchc']],['MCH',['mch']],['MCV',['mcv']],['GDS',['glucosasewaktu','glukosasewaktu','guladarahsewaktu','glukosadarahsewaktu','gds']],['Ur',['ureum','urea']],['Cr',['kreatinin','creatinin','creatinine']],['Na',['natrium','sodium']],['K',['kalium','potassium']],['Cl',['chlorida','klorida','chloride']],['SGOT',['sgot','ast']],['SGPT',['sgpt','alt']],['Alb',['albumin']],['CRP',['crp']]];
+const DIFF=[['Basofil',['basofil','basophil']],['Eosinofil',['eosinofil','eosinophil']],['Batang',['neutropilbatang','neutrofilbatang','netrofilbatang','stab']],['Segmen',['neutropilsegmen','neutrofilsegmen','netrofilsegmen','segmen']],['Limfosit',['limfosit','lymphocyte','limposit']],['Monosit',['monosit','monocyte']]];
+const ULF=[['warna',['warna','color']],['BJ',['bj','beratjenis']],['protein',['protein']],['glukosa',['glukosa','glucosa']],['bilirubin',['bilirubin']],['urobilinogen',['urobilinogen']],['keton',['keton','ketone']],['darah',['darah','blood']],['pH',['ph']],['nitrit',['nitrit']],['eri',['eritrosit']],['leu',['leukosit']],['epitel',['epitel']],['kristal',['kristal']],['silinder',['cast','silinder']],['bakteri',['bakteri']]];
+const RANGE={Hb:[[3,25]],Ht:[[8,75]],Leu:[[.3,150],[300,150000]],Tromb:[[3,2000],[3000,2e6]],Eri:[[1,9]],MCV:[[50,130]],MCH:[[12,45]],MCHC:[[20,42]],GDS:[[15,2000]],Ur:[[2,500]],Cr:[[.1,25]],Na:[[95,185]],K:[[1.2,9.5]],Cl:[[60,145]],SGOT:[[1,20000]],SGPT:[[1,20000]],Alb:[[.5,7]],CRP:[[0,600]],sys:[[50,260]],dia:[[20,160]],n:[[20,250]],rr:[[4,60]],t:[[30,43]],spo2:[[40,100]]};
+const keyOf=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,'');
+function lev(a,b){const m=a.length,n=b.length,d=[...Array(n+1).keys()];for(let i=1;i<=m;i++){let p=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[n]}
+function matchA(key,list){for(const[id,al]of list)for(const a of al){if(a.length<=4){if(key===a||(a.length===4&&key.startsWith(a)))return id}else{const k=key.slice(0,a.length);if(k===a||(key.length>=a.length-1&&lev(k,a)<=(a.length>=8?2:1)))return id}}return null}
+const segs=l=>l.split(/\s{3,}|\s*[|¦]\s*/).map(s=>s.replace(/^[~()\[\]{}'"`.,:;=_-]+\s*/,'').trim()).filter(Boolean);
+const numVal=v=>{v=String(v).replace(/^[<>]/,'');return /^\d{1,3}(\.\d{3})+$/.test(v)?+v.replace(/\./g,''):num(v)};
+const inRange=(k,v)=>{const R=RANGE[k];if(!R)return true;const x=numVal(v);return !isNaN(x)&&R.some(([a,b])=>x>=a&&x<=b)};
+const fixDec=v=>/^\d+\.\d{1,2}$/.test(v)?v.replace('.',','):v;
+const cleanTxt=v=>v.replace(/\bnegat\w*/i,'Negatif').replace(/\bposit\w*/i,'Positif').replace(/[il]LPB/,'/LPB').trim();
+const title=s=>s.toLowerCase().replace(/(^|[\s.'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+function field(lines,re){for(const l of lines){const m=l.match(re);if(m){let v=l.slice(m.index+m[0].length).replace(/^\s*(?:[:;|©®@*»>~]|1(?=\s))\s*/,'');return v.split(/\s{3,}/)[0].trim()}}return ''}
+function parseSimrs(text){
+ const lines=text.split(/\r?\n/).map(l=>l.replace(/\t/g,'   ')).filter(l=>l.trim());
+ const R={labs:[],diff:{},ul:[],ttv:[],other:[],warn:[]},used=new Set();
+ // identitas (kop lab Khanza)
+ const rmM=[...text.matchAll(/No\.?\s*R\.?\s*M\.?([^\w\n]{0,40}?)(1\s+)?(\d{4,10})/gi)],rms=rmM.map(m=>m[3]);R.rmFlag=!!rmM[0]&&!/[:;]/.test(rmM[0][1])&&!rmM[0][2]&&/^1/.test(rmM[0][3]);
+ const hdr=text.match(/^\W*(\d{5,10})\s+([A-Z][A-Z .,'`-]{3,}?)[\s~|_=-]+J\.?\s*K/m);
+ R.rm=rms[0]||(hdr&&hdr[1])||'';
+ if(new Set(rms).size>1)R.warn.push('Terbaca lebih dari satu No. RM ('+[...new Set(rms)].join(', ')+'). Impor satu pasien per kali.');
+ let nama=field(lines,/Nama\s*Pasien/i)||(hdr?hdr[2]:'');R.nama=nama?title(nama.replace(/[^\p{L} .,'`-]/gu,'').trim()):'';
+ const jk=text.match(/JK\s*\/?\s*Umur[^\n]{0,40}?([LP])\s*\/\s*[^\d\n]{0,3}(\d{1,3})\s*T/i);
+ if(jk){R.jk=jk[1].toUpperCase();R.umur=jk[2]}else{const j2=text.match(/J\.?\s*K\.?\s*[:;]?\s*\(?\s*([LP])\b/);if(j2)R.jk=j2[1];const lh=text.match(/Lahir[^\n]*?(\d{4})-(\d{2})-(\d{2})/i);if(lh){const b=new Date(+lh[1],lh[2]-1,+lh[3]),t=new Date();let a=t.getFullYear()-b.getFullYear();if(t<new Date(t.getFullYear(),b.getMonth(),b.getDate()))a--;R.umur=String(a)}}
+ const kamar=field(lines,/Kamar\b/i);if(kamar){const b=kamar.match(/Bed\s*([\w-]+)/i);if(b)R.bed=b[1];const parts=kamar.split(',');R.ruang=title((parts.length>1?parts[parts.length-1]:kamar.replace(/\S*Bed\S*/i,'')).replace(/[^\p{L} ]/gu,'').trim())}
+ const a=+R.umur;R.sapa=R.jk?(a<1&&R.umur!==''?'By.':a<18&&R.umur!==''?'An.':R.jk==='L'?'Tn.':'Ny.'):'';
+ const dt=text.match(/Tgl\.?\s*Keluar\s*Hasil[^\n]{0,16}?(\d{2})-(\d{2})-(\d{4})/i)||text.match(/Tgl\.?\s*Permintaan[^\n]{0,16}?(\d{2})-(\d{2})-(\d{4})/i);
+ if(dt)R.date=`${dt[3]}-${dt[2]}-${dt[1]}`;
+ // lab per baris
+ let mode='blood';
+ lines.forEach((l,i)=>{const k=keyOf(l);
+  if(/urin/.test(k.slice(0,12))&&!/\d/.test(l)){mode='ul';used.add(i);return}
+  if(/^(faeces|feses|tinja|analisasperma|cairan)/.test(k)&&!/\d/.test(l)){mode='skip';used.add(i);return}
+  if(/^(darahrutin|hematologi|kimia|ginjal|elektrolit|fungsihati|hati|lemak|testguladarah|guladarah|hitungjenis)/.test(k)&&!/\d/.test(l)){if(!/hitungjenis|guladarah/.test(k))mode='blood';used.add(i);return}
+  if(mode==='skip')return;
+  const nm=l.match(/^[\W_]*([A-Za-z][A-Za-z .\/()-]*?)(?=\s*[\d<>|\[]|\s{2,}|\s*$)/);if(!nm)return;const nk=keyOf(nm[1]);if(!nk)return;
+  const rest=l.slice(nm.index+nm[0].length);
+  if(mode==='ul'){const id=matchA(nk,ULF);if(id){const sg=segs(rest);if(!sg.length)return;let v=cleanTxt(sg[0]);if(sg[1]&&/LPB/i.test(sg[1]))v+='/LPB';R.ul.push([id,v]);used.add(i)}return}
+  const df=matchA(nk,DIFF);if(df){const m=rest.match(/\d+(?:[.,]\d+)?/);if(m){R.diff[df]=m[0];used.add(i)}return}
+  const id=matchA(nk,SYN);if(id&&!R.labs.some(x=>x.k===id)){const m=rest.match(/[<>]?\d[\d.,]*/);if(m){let v=m[0].replace(/[.,]$/,'');R.labs.push({k:id,v:fixDec(v),flag:!inRange(id,v),src:l.trim().replace(/\s{2,}/g,'  ')});used.add(i)}}
+ });
+ // TTV (halaman pemeriksaan / SOAPIE Khanza)
+ const ent=[];lines.forEach((l,i)=>{if(/^\W*\d{4}-\d{2}-\d{2}\b/.test(l))ent.push(i)});let ttvText=text;
+ const blocks=ent.map((s,j)=>({i0:s,ls:lines.slice(s,ent[j+1]??lines.length)}));
+ if(blocks.length){R.soapie=true;const wt=blocks.filter(b=>/(?:\bTe[a-z]{1,3}\b|\bTD\b)[^\d\n]{0,8}\d{2,3}\s*\/\s*\d{2,3}/i.test(b.ls.join('\n')));if(wt.length)ttvText=wt[wt.length-1].ls.join('\n')}
+ const T=(k,label,re,g=1)=>{const m=ttvText.match(re);if(m){const v=g===2?`${m[1]}/${m[2]}`:m[1].replace('.',',');R.ttv.push({k,label,v,flag:k==='td'?!(inRange('sys',m[1])&&inRange('dia',m[2])):!inRange(k,m[1])})}};
+ T('td','TD',/(?:\bTe[a-z]{1,3}\b|\bTD\b|Tekanan\s*darah)[^\d\n]{0,8}(\d{2,3})\s*\/\s*(\d{2,3})/i,2);
+ T('n','Nadi',/(?:Nadi|\bHR\b)[^\d\n]{0,16}(\d{2,3})\b/i);
+ T('rr','RR',/(?:\bRes[a-z]*|\bRR\b|Pernap?f?asan)[^\d\n]{0,16}(\d{1,2})\b/i);
+ T('t','Suhu',/(?:\bSu[hb][a-z]*|Temp)[^\d\n]{0,10}(\d{2}(?:[.,]\d)?)/i);
+ T('spo2','SpO₂',/Sp[O0]{1,2}\s*2?[^\d\n]{0,10}(\d{2,3})\b/i);
+ T('gcs','GCS',/GCS[^\n]{0,14}?[:;]\s*(E\s*\d\s*[VM]\s*\w\s*[VM]\s*\w|\d[\dSOlI]?)\b/i);{const g=R.ttv.find(x=>x.k==='gcs');if(g&&!/E/i.test(g.v)){g.v=g.v.replace(/S/g,'5').replace(/O/g,'0').replace(/[lI]/g,'1');g.flag=!(+g.v>=3&&+g.v<=15)}}
+ const ks=ttvText.match(/Kesadaran\s*[:;]?\s*(Compos\s*\w+|CM|Apatis|Somnolen\w*|Sopor\w*|Koma|Delirium)/i);
+ if(ks){const s=ks[1].toLowerCase();R.ttv.push({k:'kes',label:'Kesadaran',v:/compos|^cm/.test(s)?'CM':KES.find(x=>s.startsWith(x.toLowerCase().slice(0,4)))||'CM',flag:false})}
+ const bb=ttvText.match(/(?:Berat(?:\s*\(?kg\)?)?|\bBB\b)[^\d\n]{0,10}(\d{1,3}(?:[.,]\d)?)/i);if(bb&&+num(bb[1])>0)R.ttv.push({k:'bb',label:'BB (kg)',v:bb[1].replace('.',','),flag:num(bb[1])>250});
+ // baris lain → bisa ditandai obat / penunjang / assessment
+ const DOSE=/\b\d+\s*[x×]\s*[\dSO]|\d(?:[.,]\d+)?\s*(mg|mcg|g|gr|gram|IU|unit|cc|ml|tab|amp|vial|tts|puff)\b/i,JUNK=/^(\d{1,2}[:.]\d{2}(:\d{2})?|\W*\d{4}-\d{2}-\d{2}|D\w{2,5}|dr\.?\s.*|Kesadaran.*|PBJ\W*|Cm|Sens\s*CM|TERPASANG|[^\p{L}]*)$/iu,TTVW=/(Su[hb]\w*|Te[a-z]{1,3}|Nadi|Res[a-z]*|Sp[O0]2|GCS)[^\n]{0,12}[:;]\s*\d/i,fixOcr=s=>s.replace(/\{/g,'(').replace(/\}/g,')').replace(/([\d,.x×])[Ss](?=\d|\s*m?g\b)/g,'$15').replace(/([\d,.x×])[Oo](?=\d|\s*m?g\b)/g,'$10').replace(/(\d)mg\b/g,'$1 mg');
+ if(R.soapie){for(const b of blocks){const head=b.ls.slice(0,3).join(' '),dm2=head.match(/\bdr\.?\s+[\p{L} .]+?(?=\s{2,}|$)/u),grp=dm2?dm2[0].trim():'Petugas';
+   for(const l of b.ls)for(const sg of l.split(/\s{3,}/).map(s=>s.trim()).filter(Boolean)){if(JUNK.test(sg)||TTVW.test(sg)||(sg.match(/\p{L}/gu)||[]).length<3)continue;
+    let t=sg.replace(/^[-•*~]+\s*/,'').replace(/^\(\+\)\s*/,'');const ob=dm2&&DOSE.test(sg);if(ob)t=fixOcr(t);if(ob&&R.other.some(o=>o.sel==='obat'&&keyOf(o.t)===keyOf(t)))continue;R.other.push({t,grp,sel:ob?'obat':''})}}}
+ else lines.forEach((l,i)=>{if(used.has(i))return;const t=l.trim().replace(/\s{2,}/g,'  ');if((t.match(/\p{L}/gu)||[]).length<3)return;if(/(Suhu|Tensi|Nadi|Respirasi|Sp[O0]2|GCS|Kesadaran)\W/i.test(t)||/^\W*\d{5,10}\s+[A-Z]{2,}.*J\.?\s*K/.test(t))return;if(/^J[lI1]\.|^(No\.?\s*RM|Nama\s*Pasien|JK|Alamat|No\.?\s*Periksa|Dokter\s*Pengirim|Pemeriksaan|Catatan|Penanggung|Petugas|Page|RSUD|Jl\.|E-?mail|HASIL)/i.test(t))return;R.other.push({t,grp:'',sel:''})});
+ R.other=R.other.slice(0,100);
+ const D=R.diff;if(Object.keys(D).length>=3)R.diffTxt='Hitung jenis: '+DIFF.map(([k])=>D[k]??'-').join('/');
+ if(R.ul.length)R.ulTxt='UL: '+R.ul.map(([k,v])=>`${k} ${/^negatif$/i.test(v)?'(-)':/^positif$/i.test(v)?'(+)':v}`).join(', ');
+ const fr=rm=>rm?S.pts.find(p=>String(p.rm||'').replace(/\D/g,'')===rm):null;R.match=fr(R.rm);if(!R.match&&R.rmFlag&&/^1\d{5,}/.test(R.rm)&&fr(R.rm.slice(1))){R.rm=R.rm.slice(1);R.match=fr(R.rm)}
+ if(R.rm&&R.rmFlag&&!R.match)R.warn.push('Cek No. RM: titik dua sebelum nomor tidak terbaca jelas, bisa ikut terbaca sebagai angka 1.');
+ return R}
+
+function prepImg(bmp){const S=Math.max(1,Math.min(3,Math.sqrt(24e6/(bmp.width*bmp.height)))),W=Math.round(bmp.width*S),H=Math.round(bmp.height*S),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,W,H);
+ const d=x.getImageData(0,0,W,H),p=d.data,g=new Uint8Array(W*H),gr=new Uint8Array(W*H);
+ for(let i=0;i<W*H;i++){const v=p[4*i]*.3+p[4*i+1]*.59+p[4*i+2]*.11;gr[i]=v;g[i]=v<200?1:0}
+ const kill=new Uint8Array(W*H),LH=Math.max(40,W*.06|0),LV=Math.round(24*S);
+ for(let y=0;y<H;y++){let s=-1;for(let q=0;q<=W;q++){const on=q<W&&g[y*W+q];if(on&&s<0)s=q;if(!on&&s>=0){if(q-s>=LH)for(let k=s;k<q;k++)kill[y*W+k]=1;s=-1}}}
+ for(let q=0;q<W;q++){let s=-1;for(let y=0;y<=H;y++){const on=y<H&&g[y*W+q];if(on&&s<0)s=y;if(!on&&s>=0){if(y-s>=LV)for(let k=s;k<y;k++)kill[k*W+q]=1;s=-1}}}
+ const Rr=Math.ceil(S/2),k2=new Uint8Array(W*H);
+ for(let y=0;y<H;y++)for(let q=0;q<W;q++)if(kill[y*W+q])for(let dy=-Rr;dy<=Rr;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;for(let dx=-Rr;dx<=Rr;dx++){const xx=q+dx;if(xx>=0&&xx<W)k2[yy*W+xx]=1}}
+ for(let i=0;i<W*H;i++){const v=k2[i]?255:gr[i];p[4*i]=p[4*i+1]=p[4*i+2]=v;p[4*i+3]=255}
+ x.putImageData(d,0,0);return c}
+const loadScript=src=>new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=()=>j(new Error('Gagal memuat '+src));document.head.appendChild(s)});
+let OCRW=null,OCRP=null;
+function ocrWorker(log){if(OCRW)return Promise.resolve(OCRW);if(OCRP)return OCRP;
+ OCRP=(async()=>{if(!window.Tesseract)await loadScript('tesseract.min.js');const w=await Tesseract.createWorker('eng',1,{workerPath:'./worker.min.js',corePath:'./',langPath:'./',gzip:true,workerBlobURL:false,logger:m=>log&&log(m)});await w.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'});return OCRW=w})();
+ OCRP.catch(()=>{OCRP=null});return OCRP}
+const IMP={open:false,blobs:[],res:null};
+function impLog(m){const e=$('#impSt');if(!e||!m)return;const pc=m.progress!=null?Math.round(m.progress*100)+'%':'';e.textContent=(/recogniz/.test(m.status)?'Membaca teks… ':/load|initializ/.test(m.status)?'Menyiapkan pembaca (sekali saja)… ':m.status+' ')+pc}
+function vImp(){return `<h2>Impor dari SIMRS</h2>
+ <p class=mut style="margin:0 0 10px;font-size:14px">Ambil screenshot layar Khanza dengan Snipping Tool (Win+Shift+S), lalu tekan <b>Ctrl+V</b> di sini. Bisa beberapa gambar sekaligus untuk satu pasien: hasil lab, pemeriksaan/TTV, obat, radiologi. Gambar dibaca di perangkat ini saja, tidak dikirim ke mana pun.</p>
+ <label class="btn" style="width:100%"><input type=file id=fImp2 accept="image/*" multiple hidden>Pilih gambar</label>
+ <div class=imgs id=impThumbs>${IMP.blobs.map((b,i)=>`<figure class=im><img src="${URL.createObjectURL(b)}" alt="Screenshot ${i+1}" style="height:120px;object-fit:contain;background:#fff"><figcaption><button class="sm danger" data-a=impdel data-i=${i}>Hapus</button></figcaption></figure>`).join('')}</div>
+ <label class=f style="margin-top:10px"><span>Atau tempel teks (bila teks Khanza bisa disalin)</span><textarea id=impTxt rows=3 placeholder="Tempel teks di sini"></textarea></label>
+ <p class=calc id=impSt>${IMP.blobs.length?IMP.blobs.length+' gambar siap dibaca':'Belum ada gambar'}</p>
+ <div class=row><button data-a=close>Batal</button><button class=pri data-a=impgo style="flex:1">Baca & periksa</button></div>`}
+function impAdd(fs){fs=fs.filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!fs.length)return;IMP.blobs.push(...fs);const t=$('#impTxt')?.value||'';sheet(vImp());if($('#impTxt'))$('#impTxt').value=t}
+async function impGo(){const txt=($('#impTxt')?.value||'').trim();if(!IMP.blobs.length&&!txt){toast('Tempel screenshot atau teks dulu');return}
+ const st=$('#impSt'),btn=$('[data-a=impgo]');if(btn)btn.disabled=true;let all=txt;
+ try{for(let i=0;i<IMP.blobs.length;i++){if(st)st.textContent=`Menyiapkan gambar ${i+1}/${IMP.blobs.length}…`;const w=await ocrWorker(impLog);const bmp=await loadBmp(IMP.blobs[i]);const c=prepImg(bmp);const r=await w.recognize(c);all+='\n'+r.data.text}}
+ catch(e){if(st)st.textContent='Pembaca gambar gagal dimuat di tampilan ini. Gunakan versi aplikasi terpasang (sekali online untuk unduh pembaca), atau tempel teks.';if(btn)btn.disabled=false;return}
+ IMP.res=parseSimrs(all);IMP.raw=all;sheet(vReview(IMP.res))}
+function vReview(r){const cur=S.view==='pt'?S.pid:'';const tg=r.match?r.match.id:(cur&&!r.rm?cur:'new');
+ const nothing=!r.labs.length&&!r.ttv.length&&!r.diffTxt&&!r.ulTxt;
+ const row=(id,lab,v,flag,src)=>`<div class="rvl ${flag?'flag':''}"><input type=checkbox id=${id}c checked aria-label="Pakai ${esc(lab)}"><b>${esc(lab)}</b><input id=${id} value="${esc(v)}" aria-label="${esc(lab)}">${src?`<small>${esc(src)}</small>`:''}</div>`;
+ return `<h2>Periksa hasil baca</h2>
+ ${r.warn.map(w=>`<p class=note>${esc(w)}</p>`).join('')}${nothing?`<p class=note>Tidak ada lab atau TTV yang dikenali. Cek gambar, atau tandai baris di bawah.</p>`:''}
+ <p class=mut style="font-size:14px;margin:0 0 8px">Kotak kuning = angka di luar kisaran wajar, kemungkinan salah baca. Cocokkan dengan gambar sebelum memasukkan.</p>
+ <div class=g3><label class=f><span>Masukkan ke pasien ${r.rm?`<small>(RM terbaca ${esc(r.rm)})</small>`:''}</span><select id=rvT>${[['new','+ Pasien baru'+(r.nama?': '+r.nama:'')],...S.pts.filter(p=>p.status!=='pulang').sort(byBed).map(p=>[p.id,`${p.bed?'Bed '+p.bed+' · ':''}${fullName(p)}${p.rm?' · RM '+p.rm:''}`])].map(([v,l])=>`<option value="${esc(v)}"${v===tg?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+ <label class=f><span>Tanggal catatan</span><input type=date id=rvD value="${esc(r.date||S.date||today())}"></label></div>
+ <div id=rvNew class=g3 ${tg==='new'?'':'hidden'}><label class=f><span>Sapaan</span><select id=rvSapa>${opts(['Tn.','Ny.','Nn.','An.','By.',''],r.sapa||'Tn.')}</select></label><label class=f><span>Nama</span><input id=rvNama value="${esc(r.nama||'')}"></label><label class=f><span>Umur (th)</span><input id=rvUmur value="${esc(r.umur||'')}" inputmode=decimal></label><label class=f><span>No. RM</span><input id=rvRm ${r.rmFlag?'style="background:#fff3b0;color:#111"':''} value="${esc(r.rm||'')}"></label><label class=f><span>Bed</span><input id=rvBed value="${esc(r.bed||'')}"></label><label class=f><span>Ruang</span><input id=rvRuang value="${esc(r.ruang||'')}"></label><label class=f><span>Tanggal masuk (hari rawat ke-1)</span><input type=date id=rvMasuk value="${esc(r.date||today())}"></label></div>
+ ${r.labs.length?`<h3>Laboratorium (${r.labs.length})</h3><div class=rvg>${r.labs.map((l,i)=>row('rvL'+i,l.k,l.v,l.flag,l.src)).join('')}</div>`:''}
+ ${r.diffTxt||r.ulTxt?`<h3>Masuk ke "Lab lain"</h3>${r.diffTxt?row('rvDf','Diff',r.diffTxt,false):''}${r.ulTxt?row('rvUl','UL',r.ulTxt,false):''}`:''}
+ ${r.ttv.length?`<h3>TTV & pemeriksaan</h3><div class=rvg>${r.ttv.map((t,i)=>row('rvV'+i,t.label,t.v,t.flag)).join('')}</div>`:''}
+ ${r.other.length?`<details${nothing||r.other.some(o=>o.sel)?' open':''}><summary>${r.soapie?'Isi catatan SOAPIE':'Baris lain'} (${r.other.length}) — tandai sebagai obat, assessment, penunjang…</summary>${r.soapie?'<p class=mut style="font-size:14px;margin:0 0 6px">Baris berdosis dari catatan dokter sudah ditandai <b>Obat</b>. Hapus tanda yang bukan terapi saat ini, dan cek ejaan nama obat.</p>':''}${r.other.map((o,i)=>`${o.grp&&o.grp!==(r.other[i-1]||{}).grp?`<p class=grp>${esc(o.grp)}</p>`:''}<div class=rvo><select id=rvOs${i} aria-label="Jenis baris">${[['','—'],['obat','Obat'],['A','Assessment'],['S','Subjektif'],['pen','Penunjang'],['labx','Lab lain']].map(([v,l])=>`<option value="${v}"${v===o.sel?' selected':''}>${l}</option>`).join('')}</select><input id=rvO${i} value="${esc(o.t)}" aria-label="Isi baris"></div>`).join('')}</details>`:''}
+ ${IMP.blobs.length?`<label class=chk><input type=checkbox id=rvImg checked> Lampirkan screenshot ke catatan (untuk dicocokkan / dikirim WA)</label>`:''}
+ <div class=row style="margin-top:12px"><button data-a=imp>‹ Ulang</button><button class=pri data-a=impapply style="flex:1">Masukkan ke catatan</button></div>`}
+function addLine(n,f,v,pre){v=String(v||'').trim();if(!v)return;let a=(n[f]||'').split('\n').filter(x=>x.trim());if(pre)a=a.filter(x=>!x.startsWith(pre));if(!a.includes(v))a.push(v);n[f]=a.join('\n')}
+async function impApply(){const r=IMP.res,tg=$('#rvT').value,d=$('#rvD').value||today(),on=id=>$('#'+id+'c')?.checked,val=id=>($('#'+id)?.value||'').trim();let p;
+ if(tg==='new'){p={id:uid(),sapa:$('#rvSapa').value,nama:val('rvNama'),umur:val('rvUmur'),bb:'',rm:val('rvRm'),ruang:val('rvRuang')||S.cfg.ward||'',bed:val('rvBed'),dpjp:'',masuk:$('#rvMasuk').value||d,dx:'',kom:'',alergi:'',tglop:'',op:'',status:'aktif',notes:[]};S.pts.push(p)}
+ else{p=S.pts.find(x=>x.id===tg);if(!p)return;for(const[k,v]of[['rm',r.rm],['umur',r.umur],['bed',r.bed],['ruang',r.ruang]])if(!p[k]&&v)p[k]=v}
+ let n=N(p,d);if(!n){n=newNote(p,d,true);p.notes.push(n)}
+ r.labs.forEach((l,i)=>{if(on('rvL'+i)&&val('rvL'+i))n.labs[l.k]=val('rvL'+i)});
+ if(r.diffTxt&&on('rvDf'))addLine(n,'labx',val('rvDf'),'Hitung jenis:');
+ if(r.ulTxt&&on('rvUl'))addLine(n,'labx',val('rvUl'),'UL:');
+ r.ttv.forEach((t,i)=>{if(!on('rvV'+i))return;const v=val('rvV'+i);if(!v)return;
+  if(t.k==='td'){const m=v.match(/(\d+)\s*\/\s*(\d+)/);if(m){n.ttv.sys=m[1];n.ttv.dia=m[2]}}
+  else if(t.k==='gcs')n.gcs=v.replace(/\s+/g,'');else if(t.k==='kes')n.kes=KES.includes(v)?v:n.kes;else if(t.k==='bb'){if(!p.bb)p.bb=v}else n.ttv[t.k]=v});
+ r.other.forEach((t,i)=>{const k=$('#rvOs'+i)?.value,v=val('rvO'+i);if(!k||!v)return;if(k==='obat')n.meds.push({nama:v,mulai:''});else if(k==='A'||k==='S')addLine(n,k,v);else addLine(n,k,v)});
+ if($('#rvImg')?.checked)for(const b of IMP.blobs){try{const s=await shrink(b),id=uid();await put('img',id,s);n.imgs.push({id,lab:'Lab',cap:'SIMRS '+dm(d)})}catch(e){}}
+ await flush();IMP.blobs=[];IMP.res=null;closeSheet();S.pid=p.id;S.view='pt';S.tab='soap';S.date=d;render();scrollTo(0,0);toast('Data SIMRS dimasukkan — cek lalu lengkapi')}
+
+/* ---------- Pindah data PC ⇄ HP lewat QR (tanpa server) ---------- */
+async function zip(str){const u=new TextEncoder().encode(str);if(!window.CompressionStream)return 'J'+b64u(u);const s=new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'Z'+b64u(new Uint8Array(await new Response(s).arrayBuffer()))}
+async function unzip(code){code=code.trim();const u=ub64(code.slice(1));if(code[0]==='J')return new TextDecoder().decode(u);if(!window.DecompressionStream)throw new Error('dekompresi');const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(s).text()}
+function b64u(u){let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function ub64(s){const b=atob(s.replace(/\s+/g,'')),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function packData(days){const cut=addD(today(),-(days-1));const pts=S.pts.filter(p=>p.status!=='pulang').map(p=>({...p,notes:p.notes.filter(n=>n.date>=cut).map(n=>({...n,imgs:[]}))}));return{code:await zip(JSON.stringify({app:'sb',v:1,pts})),count:pts.length}}
+function mergeIn(inc){let add=0,upd=0;for(const ip of inc){const lp=S.pts.find(p=>p.id===ip.id)||(ip.rm&&S.pts.find(p=>p.rm&&p.rm===ip.rm));if(!lp){S.pts.push(ip);add++;continue}
+ const notes=lp.notes,id=lp.id;Object.assign(lp,ip,{id,notes});for(const n of ip.notes){const i=notes.findIndex(x=>x.date===n.date);if(i<0)notes.push(n);else notes[i]={...n,imgs:notes[i].imgs||[]}}upd++}return{add,upd}}
+async function receiveCode(code){try{const o=JSON.parse(await unzip(code));if(o.app!=='sb'||!Array.isArray(o.pts))throw 0;const r=mergeIn(o.pts);await flush();closeSheet();S.view='list';render();toast(`Diterima: ${r.add} pasien baru, ${r.upd} diperbarui`)}catch(e){toast('Kode tidak valid atau belum lengkap')}}
+let QRT=null,CAM=null,onClose=null;
+function vSendQR(){return `<h2>Kirim data ke HP</h2>
+ <p class=mut style="font-size:14px;margin:0 0 8px">Semua pasien yang dirawat dikirim tanpa gambar. Di HP buka <b>Terima</b>, lalu arahkan kamera ke kotak QR sampai 100%.</p>
+ <div class=seg><button class="sm ${QRDAYS===2?'on':''}" data-a=qrdays data-v=2>2 hari terakhir</button><button class="sm ${QRDAYS===7?'on':''}" data-a=qrdays data-v=7>7 hari</button><button class="sm ${QRDAYS===3650?'on':''}" data-a=qrdays data-v=3650>Semua riwayat</button></div>
+ <div class=qrbox><canvas id=qrC width=360 height=360 aria-label="Kode QR berjalan"></canvas></div><p class=calc id=qrSt style="text-align:center">Menyiapkan…</p>
+ <div class=row><button data-a=qrcopy>Salin sebagai kode teks</button><button data-a=close style="flex:1">Selesai</button></div>`}
+let QRDAYS=2,QRCODE='';
+async function startQR(){clearInterval(QRT);const{code,count}=await packData(QRDAYS);QRCODE=code;const sid=Math.random().toString(36).slice(2,6),CH=600,n=Math.ceil(code.length/CH),fr=[];for(let i=0;i<n;i++)fr.push(`SB1:${sid}:${i}:${n}:${code.slice(i*CH,(i+1)*CH)}`);
+ const c=$('#qrC');if(!c)return;const x=c.getContext('2d');let k=0;
+ const draw=()=>{const q=qrcode(0,'L');q.addData(fr[k],'Byte');q.make();const m=q.getModuleCount(),cs=Math.floor(360/(m+8)),off=Math.floor((360-cs*m)/2);x.fillStyle='#fff';x.fillRect(0,0,360,360);x.fillStyle='#000';for(let r=0;r<m;r++)for(let cc=0;cc<m;cc++)if(q.isDark(r,cc))x.fillRect(off+cc*cs,off+r*cs,cs,cs);const s=$('#qrSt');if(s)s.textContent=`${count} pasien · bagian ${k+1}/${n}${n>1?' (berputar otomatis)':''}`;k=(k+1)%n};
+ if(!window.qrcode)await loadScript('qrcode.js');draw();if(n>1)QRT=setInterval(draw,300);onClose=()=>clearInterval(QRT)}
+function vRecvQR(){return `<h2>Terima data dari PC</h2>
+ <p class=mut style="font-size:14px;margin:0 0 8px">Di PC buka <b>Kirim ke HP</b>, lalu arahkan kamera ke QR. Data pasien yang sama akan diperbarui, gambar di HP tetap tersimpan.</p>
+ <div class=qrbox><video id=qrV playsinline muted style="width:100%;max-width:420px;border-radius:12px;background:#000"></video></div>
+ <p class=calc id=qrSt style="text-align:center">Menyalakan kamera…</p>
+ <details><summary>Tanpa kamera: tempel kode teks</summary><textarea id=qrTxt rows=3 placeholder="Tempel kode dari PC"></textarea><button data-a=qrpaste style="margin-top:6px">Terima kode</button></details>
+ <button data-a=close style="width:100%;margin-top:10px">Batal</button>`}
+async function startRecv(){const st=$('#qrSt'),v=$('#qrV');const parts={};let need=0,sid='',stop=false;
+ try{CAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}}});v.srcObject=CAM;await v.play()}catch(e){if(st)st.textContent='Kamera tidak tersedia di tampilan ini. Pakai aplikasi terpasang, atau tempel kode teks di bawah.';return}
+ onClose=()=>{stop=true;CAM&&CAM.getTracks().forEach(t=>t.stop());CAM=null};
+ let det=null;if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
+ if(!det&&!window.jsQR){try{await loadScript('jsQR.js')}catch(e){}}
+ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ const got=s=>{const m=String(s).match(/^SB1:(\w+):(\d+):(\d+):(.*)$/s);if(!m)return;if(sid&&m[1]!==sid){for(const k in parts)delete parts[k]}sid=m[1];need=+m[3];parts[m[2]]=m[4];const have=Object.keys(parts).length;if(st)st.textContent=`Diterima ${have}/${need} bagian (${Math.round(have/need*100)}%)`;if(have===need&&!stop){stop=true;const code=[...Array(need).keys()].map(i=>parts[i]).join('');onClose();receiveCode(code)}};
+ const loop=async()=>{if(stop)return;try{if(v.readyState>=2){if(det){for(const b of await det.detect(v))got(b.rawValue)}else if(window.jsQR){const w=Math.min(800,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);const r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(r)got(r.data)}}}catch(e){}setTimeout(loop,90)};
+ if(st)st.textContent='Arahkan kamera ke QR di layar PC';loop()}
+function khanzaCols(p,n){const L=waText(p,n).split('\n'),ix=k=>L.findIndex(l=>l.startsWith(`*${k}:*`)),strip=s=>s.replace(/\*([^*\n]+)\*/g,'$1').replace(/(^|\s)_([^_\n]+)_/g,'$1$2');
+ const sec=(a,b)=>{const i=ix(a);if(i<0)return'';const j=b?ix(b):L.length;const first=L[i].slice(`*${a}:*`.length).trim();return strip([first,...L.slice(i+1,j<0?L.length:j)].filter((x,k)=>k||x).join('\n')).replace(/\n{3,}/g,'\n\n').trim()};
+ return{S:sec('S','O'),O:sec('O','A'),A:sec('A','P'),P:sec('P')}}
 
 /* ---------- actions ---------- */
 const A={
@@ -427,6 +607,16 @@ const A={
  cdl:async()=>{const p=P(),n=N(),b=await collage(p,n);if(b)saveBlob(b,`FU-bed-${p.bed||'x'}-${n.date}.jpg`)},
  dlall:async()=>{const n=N();for(let i=0;i<n.imgs.length;i++)await A.idl(null,i)},
  copy:()=>copyText(waText(P(),N())),
+ imp:()=>{if(!IMP.open){IMP.blobs=[];IMP.res=null}IMP.open=true;sheet(vImp())},
+ impdel:(b,i)=>{IMP.blobs.splice(i,1);sheet(vImp())},
+ impgo:()=>impGo(),
+ impapply:()=>impApply(),
+ qrsend:()=>{sheet(vSendQR());startQR()},
+ qrdays:b=>{QRDAYS=+b.dataset.v;clearInterval(QRT);sheet(vSendQR());startQR()},
+ qrcopy:async()=>{if(!QRCODE){const r=await packData(QRDAYS);QRCODE=r.code}copyText(QRCODE)},
+ qrrecv:()=>{sheet(vRecvQR());startRecv()},
+ qrpaste:()=>{const t=$('#qrTxt').value.trim();if(t)receiveCode(t)},
+ kcol:b=>{const c=khanzaCols(P(),N())[b.dataset.v];copyText(c||'-')},
  send:()=>sheet(vSend()),
  share:async()=>{const p=P(),n=N(),text=waText(p,n),files=[];
   for(const [i,im] of n.imgs.entries()){const b=await get('img',im.id);if(b)files.push(new File([b],fname(`${i+1}-${im.lab}.jpg`),{type:'image/jpeg'}))}
@@ -457,10 +647,12 @@ document.addEventListener('input',e=>{const el=e.target,ds=el.dataset,v=el.type=
  else return;save();live()});
 document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='fImg'){addImgs([...el.files]);el.value=''}
+ else if(el.id==='fImp2'){impAdd([...el.files]);el.value=''}
+ else if(el.id==='rvT'){$('#rvNew').hidden=el.value!=='new'}
  else if(el.id==='fImp'&&el.files[0]){importAll(el.files[0]);el.value=''}
  else if(el.id==='dPick'&&el.value){S.date=el.value;render()}
  else if(el.dataset.l&&el.dataset.l.endsWith('.nama')){const y=scrollY;render();scrollTo(0,y)}});
-document.addEventListener('paste',e=>{if(S.view!=='pt'||S.tab!=='soap'||!N())return;const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();addImgs(fs)}});
+document.addEventListener('paste',e=>{if(IMP.open&&$('#impTxt')){const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();impAdd(fs)}return}if(ov.classList.contains('show'))return;if(S.view!=='pt'||S.tab!=='soap'||!N())return;const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();addImgs(fs)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(vw.classList.contains('show'))A.vclose();else if(ov.classList.contains('show'))A.close()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 

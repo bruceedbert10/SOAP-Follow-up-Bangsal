@@ -12,10 +12,18 @@ B. INSTAL
 - Windows (Chrome): ikon instal di address bar, atau tombol "Pasang aplikasi" di aplikasi.
 
 C. PERBARUI APLIKASI
-Upload ulang berkas yang berubah (index.html, sw.js) -> Commit. Buka aplikasi 1-2 kali saat online.
+Upload ulang SEMUA berkas di folder ini (timpa yang lama) -> Commit. Buka aplikasi 1-2 kali saat online.
+Versi ini menambah berkas pembaca gambar: tesseract*.js, worker.min.js, eng.traineddata.gz, qrcode.js, jsQR.js - wajib ikut diupload.
 
 D. DATA
 Data pasien dan gambar tersimpan HANYA di perangkat itu (tidak di GitHub, tidak di server).
 Artifact Claude, aplikasi di HP, dan aplikasi di laptop punya data masing-masing.
 Pindah/ganti perangkat: Atur -> Ekspor cadangan, lalu Atur -> Impor cadangan di perangkat baru.
 Jangan pernah upload berkas cadangan (.json) ke GitHub.
+
+E. IMPOR DARI SIMRS (di PC)
+Win+Shift+S -> snip layar Khanza (hasil lab / pemeriksaan / obat) -> di aplikasi: Impor dari SIMRS -> Ctrl+V -> Baca & periksa -> cek kotak kuning -> Masukkan ke catatan.
+Gambar dibaca di PC itu sendiri. Pertama kali butuh internet untuk mengunduh pembaca (~11 MB), setelah itu bisa offline.
+
+F. PINDAH PC -> HP
+PC: Kirim ke HP (QR berputar). HP (aplikasi terpasang): Terima -> izinkan kamera -> arahkan ke layar PC sampai 100%.
