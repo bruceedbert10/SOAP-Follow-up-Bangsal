@@ -264,7 +264,7 @@ function vList(){const d=today(),act=S.pts.filter(p=>p.status!=='pulang'),done=a
  <main class=wrap>
  ${DB?'':`<p class=note>Penyimpanan browser tidak tersedia di tampilan ini — data hilang saat halaman ditutup. Gunakan <b>Atur → Ekspor cadangan</b>.</p>`}
  <div class=tools><input id=q type=search placeholder="Cari nama, bed, diagnosis…" value="${esc(S.q)}" aria-label="Cari pasien"><button class=pri data-a=newp>+ Pasien</button></div>
- <div class=row style="margin:10px 0 0"><button data-a=imp style="flex:1">Impor dari SIMRS</button><button data-a=qrsend style="flex:1">Kirim ke HP</button><button data-a=qrrecv style="flex:1">Terima</button></div>
+ <div class=row style="margin:10px 0 0"><button data-a=imp style="flex:1">Impor dari SIMRS</button><button data-a=qrsend style="flex:1">Kirim ke HP<br><small>tampilkan QR</small></button><button data-a=qrrecv style="flex:1">Terima dari PC<br><small>pindai QR</small></button></div>
  <div class=seg><button data-a=filt data-v=aktif class="${S.filter==='aktif'?'on':''}">Dirawat (${act.length})</button><button data-a=filt data-v=pulang class="${S.filter==='pulang'?'on':''}">Pulang (${S.pts.length-act.length})</button></div>
  ${S.pts.some(p=>p.sample)?`<p class=note>Pasien bertanda <i class=tag>contoh</i> berisi data contoh — buka lalu hapus di tab Identitas.</p>`:''}
  <div class=cards>${listCards()}</div></main>
@@ -567,7 +567,7 @@ function vRecvQR(){return `<h2>Terima data dari PC</h2>
  <details><summary>Tanpa kamera: tempel kode teks</summary><textarea id=qrTxt rows=3 placeholder="Tempel kode dari PC"></textarea><button data-a=qrpaste style="margin-top:6px">Terima kode</button></details>
  <button data-a=close style="width:100%;margin-top:10px">Batal</button>`}
 async function startRecv(){const st=$('#qrSt'),v=$('#qrV');const parts={};let need=0,sid='',stop=false;
- try{CAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}}});v.srcObject=CAM;await v.play()}catch(e){if(st)st.textContent='Kamera tidak tersedia di tampilan ini. Pakai aplikasi terpasang, atau tempel kode teks di bawah.';return}
+ try{CAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}}});v.srcObject=CAM;await v.play()}catch(e){if(st)st.textContent='Kamera tidak bisa dibuka di sini. Tombol ini untuk HP (aplikasi terpasang) yang memindai QR; QR-nya muncul di PC lewat tombol Kirim ke HP. Atau tempel kode teks di bawah.';return}
  onClose=()=>{stop=true;CAM&&CAM.getTracks().forEach(t=>t.stop());CAM=null};
  let det=null;if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
  if(!det&&!window.jsQR){try{await loadScript('jsQR.js')}catch(e){}}
