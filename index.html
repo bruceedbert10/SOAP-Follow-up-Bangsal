@@ -46,7 +46,13 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .bed{flex:none;width:54px;height:54px;border-radius:12px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:20px;font-weight:700}
 .pc{flex:1;display:grid;gap:1px}.pc .mut{font-size:14px;font-weight:400}
 .st{flex:none;font-size:13px;padding:4px 10px;border-radius:99px;border:1.5px solid var(--acc);color:var(--acc);font-weight:600}
-.st.ok{border-color:var(--ok);color:var(--ok)}
+.st.ok{border-color:var(--ok);color:var(--ok)}.st.warn{border-color:#b07800;color:#b07800}
+.tb{margin:10px 0 0;flex-wrap:nowrap}.tb button{flex:1;flex-direction:column;gap:0;line-height:1.2;padding:6px 8px;font-size:15px}.tb small{font-size:13px;font-weight:400;color:var(--mute)}
+.sts{flex:none;display:grid;gap:4px;justify-items:end}
+.simb{width:100%;margin:0 0 12px;min-height:48px;border:2px dashed var(--line);font-weight:600}
+.simb.ok{border:2px solid var(--ok);color:var(--ok);background:var(--card)}
+.simb.stale{border:2px solid #b07800;color:#b07800;background:#fff3b0}
+.stp .simb{margin:0}
 .tag{font-size:13px;font-style:normal;font-weight:500;background:var(--field);border:1px solid var(--line);padding:0 6px;border-radius:6px}
 .note{background:var(--card);border-left:4px solid var(--acc);padding:9px 12px;border-radius:8px;font-size:14px;margin:0 0 12px}
 .empty{text-align:center;color:var(--mute);padding:36px 0}
@@ -254,17 +260,20 @@ const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
 
 /* ---------- views ---------- */
 const opts=(a,v)=>a.map(o=>`<option value="${esc(o)}"${o===v?' selected':''}>${esc(o||'(tanpa)')}</option>`).join('');
+const simSt=n=>!n||!n.simrs?'':(n.ed||0)>n.simrs?'stale':'ok';
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function simBtn(n){const s=simSt(n);return `<button class="simb ${s}" data-a=simrs>${s==='ok'?`✓ Sudah diisi ke SIMRS · ${hm(n.simrs)}`:s==='stale'?`Catatan diubah setelah diisi ke SIMRS (${hm(n.simrs)}) — ketuk bila sudah diperbarui`:'Tandai sudah diisi ke SIMRS'}</button>`}
 function card(p){const d=today(),n=N(p,d),h=hari(p,d),po=pod(p,d);
- return `<button class=pcard data-a=open data-id="${esc(p.id)}"><span class=bed>${esc(p.bed||'–')}</span><span class=pc><b>${esc(fullName(p))}${p.sample?' <i class=tag>contoh</i>':''}</b><span class=mut>${esc(p.umur?p.umur+' th · ':'')}${esc(p.dx||'Diagnosis belum diisi')}</span><span class=mut>${h>0?'Hari rawat ke-'+h:''}${po!=null&&po>=0?' · POD '+po:''}${p.ruang?' · '+esc(p.ruang):''}</span></span>${p.status==='pulang'?'':`<span class="st ${n?'ok':''}">${n?'FU ✓':'Belum FU'}</span>`}</button>`}
+ return `<button class=pcard data-a=open data-id="${esc(p.id)}"><span class=bed>${esc(p.bed||'–')}</span><span class=pc><b>${esc(fullName(p))}${p.sample?' <i class=tag>contoh</i>':''}</b><span class=mut>${esc(p.umur?p.umur+' th · ':'')}${esc(p.dx||'Diagnosis belum diisi')}</span><span class=mut>${h>0?'Hari rawat ke-'+h:''}${po!=null&&po>=0?' · POD '+po:''}${p.ruang?' · '+esc(p.ruang):''}</span></span>${p.status==='pulang'?'':`<span class=sts><span class="st ${n?'ok':''}">${n?'FU ✓':'Belum FU'}</span>${n?`<span class="st ${simSt(n)==='ok'?'ok':simSt(n)==='stale'?'warn':''}">${simSt(n)==='ok'?'SIMRS ✓':simSt(n)==='stale'?'SIMRS ubah':'Belum SIMRS'}</span>`:''}</span>`}</button>`}
 function listCards(){let l=S.pts.filter(p=>(S.filter==='pulang')===(p.status==='pulang'));
  if(S.q){const q=S.q.toLowerCase();l=l.filter(p=>[p.nama,p.bed,p.dx,p.rm,p.ruang].join(' ').toLowerCase().includes(q))}
  return l.sort(byBed).map(card).join('')||`<p class=empty>${S.q?'Tidak ditemukan.':'Belum ada pasien. Ketuk <b>+ Pasien</b>.'}</p>`}
 function vList(){const d=today(),act=S.pts.filter(p=>p.status!=='pulang'),done=act.filter(p=>N(p,d)).length;
- return `<header class=top><div><h1>SOAP Bangsal</h1><p class=mut>${HARI[parseD(d).getDay()]}, ${dmy(d)} · ${act.length} pasien dirawat · <b class="${act.length&&done===act.length?'okc':''}">${done}/${act.length} sudah follow-up</b></p></div>${INST?'<button class=pri data-a=inst>Pasang aplikasi</button>':''}<button data-a=set>Atur</button></header>
+ return `<header class=top><div><h1>SOAP Bangsal</h1><p class=mut>${HARI[parseD(d).getDay()]}, ${dmy(d)} · ${act.length} pasien dirawat · <b class="${act.length&&done===act.length?'okc':''}">${done}/${act.length} sudah follow-up</b> · <b class="${act.length&&act.every(p=>simSt(N(p,d))==='ok')?'okc':''}">${act.filter(p=>simSt(N(p,d))==='ok').length}/${act.length} sudah SIMRS</b></p></div>${INST?'<button class=pri data-a=inst>Pasang aplikasi</button>':''}<button data-a=set>Atur</button></header>
  <main class=wrap>
  ${DB?'':`<p class=note>Penyimpanan browser tidak tersedia di tampilan ini — data hilang saat halaman ditutup. Gunakan <b>Atur → Ekspor cadangan</b>.</p>`}
  <div class=tools><input id=q type=search placeholder="Cari nama, bed, diagnosis…" value="${esc(S.q)}" aria-label="Cari pasien"><button class=pri data-a=newp>+ Pasien</button></div>
- <div class=row style="margin:10px 0 0"><button data-a=imp style="flex:1">Impor dari SIMRS</button><button data-a=qrsend style="flex:1">Kirim ke HP<br><small>tampilkan QR</small></button><button data-a=qrrecv style="flex:1">Terima dari PC<br><small>pindai QR</small></button></div>
+ <div class="row tb"><button data-a=imp>Impor SIMRS<small>baca screenshot</small></button><button data-a=qrsend>Kirim ke HP<small>tampilkan QR</small></button><button data-a=qrrecv>Terima dari PC<small>pindai QR</small></button></div>
  <div class=seg><button data-a=filt data-v=aktif class="${S.filter==='aktif'?'on':''}">Dirawat (${act.length})</button><button data-a=filt data-v=pulang class="${S.filter==='pulang'?'on':''}">Pulang (${S.pts.length-act.length})</button></div>
  ${S.pts.some(p=>p.sample)?`<p class=note>Pasien bertanda <i class=tag>contoh</i> berisi data contoh — buka lalu hapus di tab Identitas.</p>`:''}
  <div class=cards>${listCards()}</div></main>
@@ -281,7 +290,7 @@ function vSoap(p){const d=S.date,n=N(p,d),v=prevNote(p,d),h=hari(p,d),po=pod(p,d
  if(!n)return top+`<section class=card><h2><i>+</i>Belum ada catatan ${dmy(d)}</h2>${v?`<p class=mut>Catatan terakhir ${dmy(v.date)}. PF, Assessment, Plan, terapi dan alat terpasang dibawa ke hari ini; S, TTV, I/O, lab dan gambar dikosongkan dengan nilai sebelumnya sebagai petunjuk abu-abu.</p><div class=row><button class=pri data-a=start data-c=1>Mulai follow-up (bawa data ${dm(v.date)})</button><button data-a=start data-c=0>Mulai kosong</button></div>`:`<div class=row><button class=pri data-a=start data-c=0>Mulai catatan</button></div>`}</section>`;
  const pt=v?.ttv||{};
  const lst=(arr,key,ph)=>arr.map((m,i)=>`<div class=lrow><input data-${key}="${i}.nama" value="${esc(m.nama)}" placeholder="${ph}" aria-label="Nama"><input type=date data-${key}="${i}.mulai" value="${esc(m.mulai||'')}" aria-label="Tanggal mulai (hari ke-1)"><span class=dayc data-${key}d="${i}"></span><button class=sm data-a=${key}del data-i=${i} aria-label="Hapus">×</button></div>`).join('');
- return top+li+`
+ return top+li+simBtn(n)+`
  <section class=card><h2><i>S</i>Subjektif</h2><textarea data-f=S id=fS rows=3 placeholder="${esc(v?.S?'Kemarin: '+v.S:'Keluhan hari ini…')}">${esc(n.S)}</textarea>
  <div class=chips>${CHIPS.map(c=>`<button class=chip data-a=chip data-t="${esc(c)}">${esc(c)}</button>`).join('')}</div></section>
 
@@ -342,7 +351,7 @@ function vHist(p){const ns=[...p.notes].sort((a,b)=>a.date<b.date?1:-1);if(!ns.l
  const rows=[['TD',n=>n.ttv.sys?`${n.ttv.sys}/${n.ttv.dia||'?'}`:''],['MAP',n=>mapOf(n)??''],['Nadi',n=>n.ttv.n],['RR',n=>n.ttv.rr],['Suhu',n=>n.ttv.t],['SpO₂',n=>n.ttv.spo2],['BC mL',n=>{const r=ioOf(p,n);return r&&r.bc!=null?sgn(r.bc):''}],['UO',n=>{const r=ioOf(p,n);return r&&r.uo!=null?fx(r.uo,2):''}]]
   .concat(LABS.filter(([k])=>c.some(n=>n.labs[k])).map(([k])=>[k,n=>n.labs[k]]));
  return `<section class=card><h2><i>↗</i>Tren ${c.length} hari terakhir</h2><div class=scroll><table class=tr><thead><tr><th></th>${c.map(n=>`<th>${dm(n.date)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f])=>`<tr><th>${l}</th>${c.map(n=>`<td>${esc(f(n)??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
- <section class=card><h2><i>≡</i>Semua catatan</h2>${ns.map(n=>`<div class=hrow><div><b>${HARI[parseD(n.date).getDay()]}, ${dmy(n.date)}</b><span class=mut>${esc((n.A||'—').split('\n')[0].slice(0,90))}</span></div><button class=sm data-a=gonote data-d="${n.date}">Buka</button><button class=sm data-a=hcopy data-d="${n.date}">Salin</button></div>`).join('')}</section>`}
+ <section class=card><h2><i>≡</i>Semua catatan</h2>${ns.map(n=>`<div class=hrow><div><b>${HARI[parseD(n.date).getDay()]}, ${dmy(n.date)}</b><span class=mut>${simSt(n)==='ok'?'<b class=okc>SIMRS ✓</b> · ':simSt(n)==='stale'?'<b style="color:#b07800">SIMRS perlu diperbarui</b> · ':'<b>Belum SIMRS</b> · '}${esc((n.A||'—').split('\n')[0].slice(0,90))}</span></div><button class=sm data-a=gonote data-d="${n.date}">Buka</button><button class=sm data-a=hcopy data-d="${n.date}">Salin</button></div>`).join('')}</section>`}
 function vSet(){return `<h2>Pengaturan</h2>
  <label class=chk><input type=checkbox data-c=priv ${S.cfg.priv?'checked':''}> Mode privasi pada teks WhatsApp: nama jadi inisial, No. RM tidak ikut</label>
  <label class=chk><input type=checkbox data-c=trend ${S.cfg.trend!==false?'checked':''}> Sertakan hasil lab sebelumnya beserta arah ↑↓</label>
@@ -356,7 +365,7 @@ function vSend(){const p=P(),n=N(),k=n.imgs.length;
  ${navigator.share?`<button class=pri data-a=share style="width:100%;margin-top:12px">Bagikan teks${k?` + ${k} gambar`:''} sekaligus</button><p class=mut style="font-size:14px">Pilih WhatsApp lalu chat tujuan — teks ikut sebagai keterangan gambar. Bila menu bagikan tidak muncul, pakai langkah di bawah.</p>`:''}
  <div class=stp><b>1 · Teks</b><div class=row><button data-a=copy>Salin teks</button><a class=btn id=waL href="${waLink(waText(p,n))}" target=_blank rel=noopener>Buka WhatsApp + teks</a></div></div>
  ${k?`<div class=stp><b>2 · Gambar (${k})</b><div class=row><button data-a=ccopy>Salin gambar gabungan</button><button data-a=cdl>Unduh gabungan</button><button data-a=dlall>Unduh terpisah</button></div><p class=mut style="font-size:14px;margin:6px 0 0">Gambar gabungan = semua lampiran dalam satu gambar berlabel nama pasien, bed dan tanggal — cukup sekali kirim.</p></div>`:''}
- <div class=stp><b>Salin per kolom SOAPIE Khanza</b><div class=row>${['S','O','A','P'].map(k=>`<button class=sm data-a=kcol data-v=${k} style="flex:1">${k}</button>`).join('')}</div><p class=mut style="font-size:14px;margin:6px 0 0">Tanpa tanda * dan _ WhatsApp, siap tempel ke kolom Subjek / Objek / Asesmen / Plan.</p></div>
+ <div class=stp><b>Salin per kolom SOAPIE Khanza</b><div class=row>${['S','O','A','P'].map(k=>`<button class=sm data-a=kcol data-v=${k} style="flex:1">${k}</button>`).join('')}</div><p class=mut style="font-size:14px;margin:6px 0 0">Tanpa tanda * dan _ WhatsApp, siap tempel ke kolom Subjek / Objek / Asesmen / Plan.</p><div id=simS style="margin-top:8px">${simBtn(n)}</div></div>
  <button data-a=close style="width:100%;margin-top:8px">Tutup</button>`}
 
 function render(){if(S.view==='pt'&&!P())S.view='list';app.innerHTML=S.view==='list'?vList():vPt();
@@ -402,6 +411,7 @@ function copyImg(pr,dlAct,i){const fb=()=>pr.then(b=>{if(b){openViewer(URL.creat
  try{if(!window.ClipboardItem||!navigator.clipboard||!navigator.clipboard.write)throw 0;
   navigator.clipboard.write([new ClipboardItem({'image/png':pr.then(b=>{if(!b)throw 0;return toPng(b)})})]).then(()=>toast('Gambar disalin — tempel di chat WhatsApp')).catch(fb)}catch(e){fb()}}
 function armed(b,l){if(b.dataset.arm)return true;b.dataset.arm=1;const o=b.textContent;b.textContent=l||'Ketuk lagi untuk konfirmasi';setTimeout(()=>{delete b.dataset.arm;b.textContent=o},3500);return false}
+function touch(){const n=S.view==='pt'&&N();if(n&&n.simrs&&!(n.ed>n.simrs)){n.ed=Date.now();const b=$('.wrap>.simb');if(b)b.outerHTML=simBtn(n)}else if(n)n.ed=Date.now()}
 function setPath(o,path,v){const k=path.split('.');let t=o;while(k.length>1){const a=k.shift();t=t[a]=t[a]||{}}t[k[0]]=v}
 
 /* ---------- Impor dari SIMRS (baca gambar di perangkat, tanpa server) ---------- */
@@ -596,12 +606,12 @@ const A={
   else{if(SEV.includes(k))a=a.filter(x=>!SEV.some(s=>s.toLowerCase()===x.toLowerCase()));SEV.includes(k)?a.unshift(k):a.push(k)}
   inp.value=a.map((x,i)=>i?x[0].toLowerCase()+x.slice(1):x[0].toUpperCase()+x.slice(1)).join(', ');inp.dispatchEvent(new Event('input',{bubbles:true}));
   $$('[data-a=ku]').forEach(c=>c.classList.toggle('on',kuHas(inp.value,c.dataset.t)))},
- mst:(b,i)=>{const m=N().meds[i];m.st=m.st===b.dataset.v?'':b.dataset.v;save();render();toast(m.st?`${m.nama||'Obat'} — ${ST[m.st]}`:'Obat dilanjutkan')},
- ngtm:(b,i)=>{N().lines[i].mode=b.dataset.v;save();render()},
- madd:()=>{N().meds.push({nama:'',mulai:S.date});save();render();$$('[data-m$=".nama"]').pop()?.focus()},
- mdel:(b,i)=>{N().meds.splice(i,1);save();render()},
- ladd:b=>{N().lines.push({nama:b.dataset.t,mulai:S.date});save();render();if(lineType(b.dataset.t))$$('.lrow').pop()?.scrollIntoView({block:'center'})},
- ldel:(b,i)=>{N().lines.splice(i,1);save();render()},
+ mst:(b,i)=>{touch();const m=N().meds[i];m.st=m.st===b.dataset.v?'':b.dataset.v;save();render();toast(m.st?`${m.nama||'Obat'} — ${ST[m.st]}`:'Obat dilanjutkan')},
+ ngtm:(b,i)=>{touch();N().lines[i].mode=b.dataset.v;save();render()},
+ madd:()=>{touch();N().meds.push({nama:'',mulai:S.date});save();render();$$('[data-m$=".nama"]').pop()?.focus()},
+ mdel:(b,i)=>{touch();N().meds.splice(i,1);save();render()},
+ ladd:b=>{touch();N().lines.push({nama:b.dataset.t,mulai:S.date});save();render();if(lineType(b.dataset.t))$$('.lrow').pop()?.scrollIntoView({block:'center'})},
+ ldel:(b,i)=>{touch();N().lines.splice(i,1);save();render()},
  stat:b=>{P().status=b.dataset.v;save();render();toast(b.dataset.v==='pulang'?'Pasien dipindah ke daftar Pulang':'Pasien kembali ke daftar Dirawat')},
  delp:b=>{if(!armed(b,'Ketuk lagi untuk menghapus pasien'))return;const p=P();p.notes.forEach(n=>n.imgs.forEach(im=>del('img',im.id)));S.pts=S.pts.filter(x=>x!==p);S.view='list';save();render();toast('Pasien dihapus')},
  view:async(b,i)=>openViewer(await imgUrl(N().imgs[i].id),'idl',i),
@@ -609,11 +619,12 @@ const A={
  icopy:(b,i)=>copyImg(get('img',N().imgs[i].id),'idl',i),
  idl:async(b,i)=>{const n=N(),im=n.imgs[i],bl=await get('img',im.id);if(bl)saveBlob(bl,`${P().bed||'pasien'}-${n.date}-${i+1}-${im.lab}.jpg`)},
  iup:(b,i)=>{const a=N().imgs;[a[i-1],a[i]]=[a[i],a[i-1]];save();render()},
- idel:(b,i)=>{const im=N().imgs.splice(i,1)[0];del('img',im.id);save();render()},
+ idel:(b,i)=>{touch();const im=N().imgs.splice(i,1)[0];del('img',im.id);save();render()},
  ccopy:()=>copyImg(collage(P(),N()),'cdl'),
  cdl:async()=>{const p=P(),n=N(),b=await collage(p,n);if(b)saveBlob(b,`FU-bed-${p.bed||'x'}-${n.date}.jpg`)},
  dlall:async()=>{const n=N();for(let i=0;i<n.imgs.length;i++)await A.idl(null,i)},
  copy:()=>copyText(waText(P(),N())),
+ simrs:()=>{const n=N();if(!n)return;if(simSt(n)==='ok'){n.simrs=null;toast('Tanda SIMRS dihapus')}else{n.simrs=Date.now();n.ed=0;toast('Ditandai sudah diisi ke SIMRS')}save();const s=$('#simS');if(s)s.innerHTML=simBtn(n);const b=$('.wrap>.simb');if(b)b.outerHTML=simBtn(n)},
  imp:()=>{if(!IMP.open){IMP.blobs=[];IMP.res=null}IMP.open=true;sheet(vImp())},
  impdel:(b,i)=>{IMP.blobs.splice(i,1);sheet(vImp())},
  impgo:()=>impGo(),
@@ -648,6 +659,7 @@ async function importAll(f){try{const o=JSON.parse(await f.text());if(!Array.isA
 document.addEventListener('click',e=>{if(e.target===ov){closeSheet();render();return}const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b,+b.dataset.i,e)}});
 document.addEventListener('input',e=>{const el=e.target,ds=el.dataset,v=el.type==='checkbox'?el.checked:el.value;
  if(el.id==='q'){S.q=v;$('.cards').innerHTML=listCards();return}
+ if(ds.f!=null||ds.m!=null||ds.l!=null||ds.im!=null)touch();
  if(ds.f!=null){setPath(N(),ds.f,v);$$(`[data-f="${ds.f}"]`).forEach(x=>{if(x!==el&&x.type!=='checkbox')x.value=v})}
  else if(ds.p!=null){const p=P();p[ds.p]=v;$('#hName').textContent=fullName(p);$('#hSub').textContent=sub(p)}
  else if(ds.m!=null||ds.l!=null||ds.im!=null){const[i,k]=(ds.m??ds.l??ds.im).split('.');const n=N();(ds.m!=null?n.meds:ds.l!=null?n.lines:n.imgs)[i][k]=v}
