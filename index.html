@@ -277,10 +277,11 @@ function vPt(){const p=P();
 function vSoap(p){const d=S.date,n=N(p,d),v=prevNote(p,d),h=hari(p,d),po=pod(p,d);
  const top=`<div class=dnav><button data-a=dprev aria-label="Hari sebelumnya">‹</button><label class=dpick><span>${HARI[parseD(d).getDay()]}${d===today()?' · hari ini':''}</span><input type=date id=dPick value="${d}" aria-label="Tanggal catatan"></label><button data-a=dnext aria-label="Hari berikutnya">›</button></div>
  <div class=kpis>${h>0?`<span class=kpi><small>Hari rawat</small><b>ke-${h}</b></span>`:''}${po!=null&&po>=0?`<span class=kpi><small>Pasca operasi</small><b>POD ${po}</b></span>`:''}${p.bb?`<span class=kpi><small>BB</small><b>${esc(p.bb)} kg</b></span>`:''}${p.alergi?`<span class="kpi warn"><small>Alergi</small><b>${esc(p.alergi)}</b></span>`:''}</div>`;
+ const li=S.lastImp&&S.lastImp.pid===p.id&&S.lastImp.date===d?`<p class=note>Hasil SIMRS dimasukkan otomatis ke catatan ${dmy(d)}${p.status==='pulang'?' (pasien di daftar Pulang)':''} karena No. RM dan nama cocok persis. <button class=sm data-a=undoimp>Batalkan</button></p>`:'';
  if(!n)return top+`<section class=card><h2><i>+</i>Belum ada catatan ${dmy(d)}</h2>${v?`<p class=mut>Catatan terakhir ${dmy(v.date)}. PF, Assessment, Plan, terapi dan alat terpasang dibawa ke hari ini; S, TTV, I/O, lab dan gambar dikosongkan dengan nilai sebelumnya sebagai petunjuk abu-abu.</p><div class=row><button class=pri data-a=start data-c=1>Mulai follow-up (bawa data ${dm(v.date)})</button><button data-a=start data-c=0>Mulai kosong</button></div>`:`<div class=row><button class=pri data-a=start data-c=0>Mulai catatan</button></div>`}</section>`;
  const pt=v?.ttv||{};
  const lst=(arr,key,ph)=>arr.map((m,i)=>`<div class=lrow><input data-${key}="${i}.nama" value="${esc(m.nama)}" placeholder="${ph}" aria-label="Nama"><input type=date data-${key}="${i}.mulai" value="${esc(m.mulai||'')}" aria-label="Tanggal mulai (hari ke-1)"><span class=dayc data-${key}d="${i}"></span><button class=sm data-a=${key}del data-i=${i} aria-label="Hapus">×</button></div>`).join('');
- return top+`
+ return top+li+`
  <section class=card><h2><i>S</i>Subjektif</h2><textarea data-f=S id=fS rows=3 placeholder="${esc(v?.S?'Kemarin: '+v.S:'Keluhan hari ini…')}">${esc(n.S)}</textarea>
  <div class=chips>${CHIPS.map(c=>`<button class=chip data-a=chip data-t="${esc(c)}">${esc(c)}</button>`).join('')}</div></section>
 
@@ -449,7 +450,7 @@ function parseSimrs(text){
  // TTV (halaman pemeriksaan / SOAPIE Khanza)
  const ent=[];lines.forEach((l,i)=>{if(/^\W*\d{4}-\d{2}-\d{2}\b/.test(l))ent.push(i)});let ttvText=text;
  const blocks=ent.map((s,j)=>({i0:s,ls:lines.slice(s,ent[j+1]??lines.length)}));
- if(blocks.length){R.soapie=true;const wt=blocks.filter(b=>/(?:\bTe[a-z]{1,3}\b|\bTD\b)[^\d\n]{0,8}\d{2,3}\s*\/\s*\d{2,3}/i.test(b.ls.join('\n')));if(wt.length)ttvText=wt[wt.length-1].ls.join('\n')}
+ if(blocks.length){R.soapie=true;const wt=blocks.filter(b=>/(?:\bTe[a-z]{1,3}\b|\bTD\b)[^\d\n]{0,8}\d{2,3}\s*\/\s*\d{2,3}/i.test(b.ls.join('\n')));const pick=wt.length?wt[wt.length-1]:blocks[blocks.length-1];if(wt.length)ttvText=pick.ls.join('\n');if(!R.date){const m=pick.ls[0].match(/(\d{4})-(\d{2})-(\d{2})/);if(m)R.date=`${m[1]}-${m[2]}-${m[3]}`}}
  const T=(k,label,re,g=1)=>{const m=ttvText.match(re);if(m){const v=g===2?`${m[1]}/${m[2]}`:m[1].replace('.',',');R.ttv.push({k,label,v,flag:k==='td'?!(inRange('sys',m[1])&&inRange('dia',m[2])):!inRange(k,m[1])})}};
  T('td','TD',/(?:\bTe[a-z]{1,3}\b|\bTD\b|Tekanan\s*darah)[^\d\n]{0,8}(\d{2,3})\s*\/\s*(\d{2,3})/i,2);
  T('n','Nadi',/(?:Nadi|\bHR\b)[^\d\n]{0,16}(\d{2,3})\b/i);
@@ -502,14 +503,19 @@ async function impGo(){const txt=($('#impTxt')?.value||'').trim();if(!IMP.blobs.
  const st=$('#impSt'),btn=$('[data-a=impgo]');if(btn)btn.disabled=true;let all=txt;
  try{for(let i=0;i<IMP.blobs.length;i++){if(st)st.textContent=`Menyiapkan gambar ${i+1}/${IMP.blobs.length}…`;const w=await ocrWorker(impLog);const bmp=await loadBmp(IMP.blobs[i]);const c=prepImg(bmp);const r=await w.recognize(c);all+='\n'+r.data.text}}
  catch(e){if(st)st.textContent='Pembaca gambar gagal dimuat di tampilan ini. Gunakan versi aplikasi terpasang (sekali online untuk unduh pembaca), atau tempel teks.';if(btn)btn.disabled=false;return}
- IMP.res=parseSimrs(all);IMP.raw=all;sheet(vReview(IMP.res))}
+ IMP.res=parseSimrs(all);IMP.raw=all;const r=IMP.res,ex=exactMatch(r);r.exact=ex;
+ const why=[];if(r.labs.some(l=>l.flag)||r.ttv.some(t=>t.flag))why.push('ada angka bertanda kuning');if(r.other.some(o=>o.sel))why.push('ada daftar obat yang perlu dicek ejaannya');if(r.rmFlag)why.push('No. RM kurang jelas');if(!r.date)why.push('tanggal pemeriksaan tidak terbaca');if(!r.labs.length&&!r.ttv.length&&!r.diffTxt&&!r.ulTxt)why.push('tidak ada lab/TTV yang terbaca');
+ r.why=why;sheet(vReview(r));if(ex&&!why.length){$('#rvD').value=r.date;impApply(true,ex.id)}}
+const normNm=s=>String(s||'').toUpperCase().replace(/[^\p{L} ]/gu,' ').replace(/\s+/g,' ').trim();
+function exactMatch(r){if(!r.rm||!r.nama)return null;const nm=normNm(r.nama);return S.pts.find(p=>String(p.rm||'').replace(/\D/g,'')===r.rm&&normNm(p.nama)===nm)||null}
 function vReview(r){const cur=S.view==='pt'?S.pid:'';const tg=r.match?r.match.id:(cur&&!r.rm?cur:'new');
  const nothing=!r.labs.length&&!r.ttv.length&&!r.diffTxt&&!r.ulTxt;
  const row=(id,lab,v,flag,src)=>`<div class="rvl ${flag?'flag':''}"><input type=checkbox id=${id}c checked aria-label="Pakai ${esc(lab)}"><b>${esc(lab)}</b><input id=${id} value="${esc(v)}" aria-label="${esc(lab)}">${src?`<small>${esc(src)}</small>`:''}</div>`;
  return `<h2>Periksa hasil baca</h2>
+ ${r.exact?`<p class=note>No. RM dan nama cocok persis dengan <b>${esc(fullName(r.exact))}</b>${r.exact.status==='pulang'?' (daftar Pulang)':''}. Tidak dimasukkan otomatis karena ${esc(r.why.join(', '))} — cek lalu tekan <b>Masukkan ke catatan</b>.</p>`:''}
  ${r.warn.map(w=>`<p class=note>${esc(w)}</p>`).join('')}${nothing?`<p class=note>Tidak ada lab atau TTV yang dikenali. Cek gambar, atau tandai baris di bawah.</p>`:''}
  <p class=mut style="font-size:14px;margin:0 0 8px">Kotak kuning = angka di luar kisaran wajar, kemungkinan salah baca. Cocokkan dengan gambar sebelum memasukkan.</p>
- <div class=g3><label class=f><span>Masukkan ke pasien ${r.rm?`<small>(RM terbaca ${esc(r.rm)})</small>`:''}</span><select id=rvT>${[['new','+ Pasien baru'+(r.nama?': '+r.nama:'')],...S.pts.filter(p=>p.status!=='pulang').sort(byBed).map(p=>[p.id,`${p.bed?'Bed '+p.bed+' · ':''}${fullName(p)}${p.rm?' · RM '+p.rm:''}`])].map(([v,l])=>`<option value="${esc(v)}"${v===tg?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+ <div class=g3><label class=f><span>Masukkan ke pasien ${r.rm?`<small>(RM terbaca ${esc(r.rm)})</small>`:''}</span><select id=rvT>${[['new','+ Pasien baru'+(r.nama?': '+r.nama:'')],...[...S.pts].sort((a,b)=>(a.status==='pulang')-(b.status==='pulang')||byBed(a,b)).map(p=>[p.id,`${p.status==='pulang'?'(Pulang) ':''}${p.bed?'Bed '+p.bed+' · ':''}${fullName(p)}${p.rm?' · RM '+p.rm:''}`])].map(([v,l])=>`<option value="${esc(v)}"${v===tg?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
  <label class=f><span>Tanggal catatan</span><input type=date id=rvD value="${esc(r.date||S.date||today())}"></label></div>
  <div id=rvNew class=g3 ${tg==='new'?'':'hidden'}><label class=f><span>Sapaan</span><select id=rvSapa>${opts(['Tn.','Ny.','Nn.','An.','By.',''],r.sapa||'Tn.')}</select></label><label class=f><span>Nama</span><input id=rvNama value="${esc(r.nama||'')}"></label><label class=f><span>Umur (th)</span><input id=rvUmur value="${esc(r.umur||'')}" inputmode=decimal></label><label class=f><span>No. RM</span><input id=rvRm ${r.rmFlag?'style="background:#fff3b0;color:#111"':''} value="${esc(r.rm||'')}"></label><label class=f><span>Bed</span><input id=rvBed value="${esc(r.bed||'')}"></label><label class=f><span>Ruang</span><input id=rvRuang value="${esc(r.ruang||'')}"></label><label class=f><span>Tanggal masuk (hari rawat ke-1)</span><input type=date id=rvMasuk value="${esc(r.date||today())}"></label></div>
  ${r.labs.length?`<h3>Laboratorium (${r.labs.length})</h3><div class=rvg>${r.labs.map((l,i)=>row('rvL'+i,l.k,l.v,l.flag,l.src)).join('')}</div>`:''}
@@ -519,7 +525,7 @@ function vReview(r){const cur=S.view==='pt'?S.pid:'';const tg=r.match?r.match.id
  ${IMP.blobs.length?`<label class=chk><input type=checkbox id=rvImg checked> Lampirkan screenshot ke catatan (untuk dicocokkan / dikirim WA)</label>`:''}
  <div class=row style="margin-top:12px"><button data-a=imp>‹ Ulang</button><button class=pri data-a=impapply style="flex:1">Masukkan ke catatan</button></div>`}
 function addLine(n,f,v,pre){v=String(v||'').trim();if(!v)return;let a=(n[f]||'').split('\n').filter(x=>x.trim());if(pre)a=a.filter(x=>!x.startsWith(pre));if(!a.includes(v))a.push(v);n[f]=a.join('\n')}
-async function impApply(){const r=IMP.res,tg=$('#rvT').value,d=$('#rvD').value||today(),on=id=>$('#'+id+'c')?.checked,val=id=>($('#'+id)?.value||'').trim();let p;
+async function impApply(auto,tgId){const r=IMP.res,tg=tgId||$('#rvT').value,d=$('#rvD').value||today(),on=id=>$('#'+id+'c')?.checked,val=id=>($('#'+id)?.value||'').trim();let p;const old=S.pts.find(x=>x.id===tg),snap=old?JSON.stringify(old):null,newImgs=[];
  if(tg==='new'){p={id:uid(),sapa:$('#rvSapa').value,nama:val('rvNama'),umur:val('rvUmur'),bb:'',rm:val('rvRm'),ruang:val('rvRuang')||S.cfg.ward||'',bed:val('rvBed'),dpjp:'',masuk:$('#rvMasuk').value||d,dx:'',kom:'',alergi:'',tglop:'',op:'',status:'aktif',notes:[]};S.pts.push(p)}
  else{p=S.pts.find(x=>x.id===tg);if(!p)return;for(const[k,v]of[['rm',r.rm],['umur',r.umur],['bed',r.bed],['ruang',r.ruang]])if(!p[k]&&v)p[k]=v}
  let n=N(p,d);if(!n){n=newNote(p,d,true);p.notes.push(n)}
@@ -530,8 +536,9 @@ async function impApply(){const r=IMP.res,tg=$('#rvT').value,d=$('#rvD').value||
   if(t.k==='td'){const m=v.match(/(\d+)\s*\/\s*(\d+)/);if(m){n.ttv.sys=m[1];n.ttv.dia=m[2]}}
   else if(t.k==='gcs')n.gcs=v.replace(/\s+/g,'');else if(t.k==='kes')n.kes=KES.includes(v)?v:n.kes;else if(t.k==='bb'){if(!p.bb)p.bb=v}else n.ttv[t.k]=v});
  r.other.forEach((t,i)=>{const k=$('#rvOs'+i)?.value,v=val('rvO'+i);if(!k||!v)return;if(k==='obat')n.meds.push({nama:v,mulai:''});else if(k==='A'||k==='S')addLine(n,k,v);else addLine(n,k,v)});
- if($('#rvImg')?.checked)for(const b of IMP.blobs){try{const s=await shrink(b),id=uid();await put('img',id,s);n.imgs.push({id,lab:'Lab',cap:'SIMRS '+dm(d)})}catch(e){}}
- await flush();IMP.blobs=[];IMP.res=null;closeSheet();S.pid=p.id;S.view='pt';S.tab='soap';S.date=d;render();scrollTo(0,0);toast('Data SIMRS dimasukkan — cek lalu lengkapi')}
+ if($('#rvImg')?.checked)for(const b of IMP.blobs){try{const s=await shrink(b),id=uid();await put('img',id,s);newImgs.push(id);n.imgs.push({id,lab:'Lab',cap:'SIMRS '+dm(d)})}catch(e){}}
+ S.lastImp=auto?{pid:p.id,date:d,snap,imgs:newImgs}:null;
+ await flush();IMP.blobs=[];IMP.res=null;closeSheet();S.pid=p.id;S.view='pt';S.tab='soap';S.date=d;render();scrollTo(0,0);toast(auto?`Otomatis dimasukkan ke ${fullName(p)} · ${dmy(d)}`:'Data SIMRS dimasukkan — cek lalu lengkapi')}
 
 /* ---------- Pindah data PC ⇄ HP lewat QR (tanpa server) ---------- */
 async function zip(str){const u=new TextEncoder().encode(str);if(!window.CompressionStream)return 'J'+b64u(u);const s=new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'Z'+b64u(new Uint8Array(await new Response(s).arrayBuffer()))}
@@ -610,7 +617,8 @@ const A={
  imp:()=>{if(!IMP.open){IMP.blobs=[];IMP.res=null}IMP.open=true;sheet(vImp())},
  impdel:(b,i)=>{IMP.blobs.splice(i,1);sheet(vImp())},
  impgo:()=>impGo(),
- impapply:()=>impApply(),
+ impapply:()=>impApply(false),
+ undoimp:async()=>{const L=S.lastImp;if(!L)return;const i=S.pts.findIndex(p=>p.id===L.pid);if(L.snap){if(i>=0)S.pts[i]=JSON.parse(L.snap)}else if(i>=0){S.pts.splice(i,1);S.view='list'}L.imgs.forEach(id=>del('img',id));S.lastImp=null;await flush();render();toast('Impor dibatalkan')},
  qrsend:()=>{sheet(vSendQR());startQR()},
  qrdays:b=>{QRDAYS=+b.dataset.v;clearInterval(QRT);sheet(vSendQR());startQR()},
  qrcopy:async()=>{if(!QRCODE){const r=await packData(QRDAYS);QRCODE=r.code}copyText(QRCODE)},

@@ -1,4 +1,4 @@
-const CACHE='soap-bangsal-v2';
+const CACHE='soap-bangsal-v3';
 const CORE=['./','index.html','manifest.webmanifest'];
 const EXTRA=['icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','qrcode.js','jsQR.js','tesseract.min.js','worker.min.js','tesseract-core-simd-lstm.wasm.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE).then(()=>Promise.all(EXTRA.map(i=>c.add(i).catch(()=>{}))))).then(()=>self.skipWaiting()))});
