@@ -13,7 +13,7 @@ B. INSTAL
 
 C. PERBARUI APLIKASI
 Upload ulang SEMUA berkas di folder ini (timpa yang lama) -> Commit. Buka aplikasi 1-2 kali saat online.
-Versi ini menambah berkas pembaca gambar: tesseract*.js, worker.min.js, eng.traineddata.gz, qrcode.js, jsQR.js - wajib ikut diupload.
+Versi ini menambah berkas pembaca gambar: tesseract*.js, worker.min.js, eng.traineddata.gz, ind.traineddata.gz, qrcode.js, jsQR.js - wajib ikut diupload.
 
 D. DATA
 Data pasien dan gambar tersimpan HANYA di perangkat itu (tidak di GitHub, tidak di server).

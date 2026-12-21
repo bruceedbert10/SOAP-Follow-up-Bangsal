@@ -1,6 +1,6 @@
-const CACHE='soap-bangsal-v7';
+const CACHE='soap-bangsal-v8';
 const CORE=['./','index.html','manifest.webmanifest'];
-const EXTRA=['icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','qrcode.js','jsQR.js','tesseract.min.js','worker.min.js','tesseract-core-simd-lstm.wasm.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz'];
+const EXTRA=['icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','qrcode.js','jsQR.js','tesseract.min.js','worker.min.js','tesseract-core-simd-lstm.wasm.js','tesseract-core-lstm.wasm.js','eng.traineddata.gz','ind.traineddata.gz'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE).then(()=>Promise.all(EXTRA.map(i=>c.add(i).catch(()=>{}))))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;
