@@ -526,7 +526,7 @@ function parseSimrs(text){
  T('gcs','GCS',/GCS[^\n]{0,14}?[:;]\s*(E\s*\w\s*[VM]\s*\w\s*[VM]\s*\w|\d[\dSOlI]?)\b/i);{const g=R.ttv.find(x=>x.k==='gcs');if(g&&/^E/i.test(g.v)){const mp=c=>({S:'5',s:'5',O:'0',o:'0',I:'1',l:'1',G:'6',b:'6',E:'6',A:'4'}[c]||c);const z=g.v.replace(/\s+/g,'').match(/^E(.)([MV])(.)([MV])(.)$/i);if(z){const v={E:mp(z[1])};v[z[2].toUpperCase()]=mp(z[3]);v[z[4].toUpperCase()]=mp(z[5]);g.v=`E${v.E}V${v.V}M${v.M}`;g.flag=!(v.E>=1&&v.E<=4&&v.V>=1&&v.V<=5&&v.M>=1&&v.M<=6)}}if(g&&!/E/i.test(g.v)){g.v=g.v.replace(/S/g,'5').replace(/O/g,'0').replace(/[lI]/g,'1');g.flag=!(+g.v>=3&&+g.v<=15)}}
  const ks=ttvText.match(/Kesadaran\s*[:;]?\s*(Compos\s*\w+|CM|Apatis|Somnolen\w*|Sopor\w*|Koma|Delirium)/i);
  if(ks){const s=ks[1].toLowerCase();R.ttv.push({k:'kes',label:'Kesadaran',v:/compos|^cm/.test(s)?'CM':KES.find(x=>s.startsWith(x.toLowerCase().slice(0,4)))||'CM',flag:false})}
- const bb=ttvText.match(/(?:Berat(?:\s*\(?kg\)?)?|\bBB\b)[^\d\n]{0,10}(\d{1,3}(?:[.,]\d)?)/i);if(bb&&+num(bb[1])>0)R.ttv.push({k:'bb',label:'BB (kg)',v:bb[1].replace('.',','),flag:num(bb[1])>250});
+ const bb=ttvText.match(/(?:Berat(?:\s*\(?kg\)?)?|\bBB\b)[^\d\n-]{0,10}(\d{1,3}(?:[.,]\d)?)/i);if(bb&&+num(bb[1])>0)R.ttv.push({k:'bb',label:'BB (kg)',v:bb[1].replace('.',','),flag:num(bb[1])>250});
  // baris lain → bisa ditandai obat / penunjang / assessment
  const DOSE=/\b\d+\s*[x×]\s*[\dSO]|\d(?:[.,]\d+)?\s*(mg|mcg|g|gr|gram|IU|unit|cc|ml|tab|amp|vial|tts|puff)\b/i,JUNK=/^(\d{1,2}[:.]\d{2}(:\d{2})?|\W*\d{4}-\d{2}-\d{2}|D\w{2,5}|dr\.?\s.*|Kesadaran.*|PBJ\W*|Cm|Sens\s*CM|TERPASANG|[^\p{L}]*)$/iu,TTVW=/(Su[hb]\w*|Te[a-z]{1,3}|Nadi|Res[a-z]*|Sp[O0]2|GCS)[^\n]{0,12}[:;]\s*\d/i,fixOcr=s=>s.replace(/\{/g,'(').replace(/\}/g,')').replace(/([\d,.x×])[Ss](?=\d|\s*m?g\b)/g,'$15').replace(/([\d,.x×])[Oo](?=\d|\s*m?g\b)/g,'$10').replace(/(\d)mg\b/g,'$1 mg');
  if(R.soapie){for(const b of blocks){const head=b.ls.slice(0,3).join(' '),dm2=head.match(/\bdr\.?\s+[\p{L} .]+?(?=\s{2,}|$)/u),grp=dm2?dm2[0].trim():'Petugas';
@@ -567,7 +567,7 @@ function vImp(){return `<h2>Impor dari SIMRS</h2>
 function impAdd(fs){fs=fs.filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!fs.length)return;IMP.blobs.push(...fs);const t=$('#impTxt')?.value||'';sheet(vImp());if($('#impTxt'))$('#impTxt').value=t}
 async function impGo(){const txt=($('#impTxt')?.value||'').trim();if(!IMP.blobs.length&&!txt){toast('Tempel screenshot atau teks dulu');return}
  const st=$('#impSt'),btn=$('[data-a=impgo]');if(btn)btn.disabled=true;let all=txt,KHZ=null,IDB=null;
- try{for(let i=0;i<IMP.blobs.length;i++){if(st)st.textContent=`Menyiapkan gambar ${i+1}/${IMP.blobs.length}…`;const w=await ocrWorker(impLog);const bmp=await loadBmp(IMP.blobs[i]);const c=prepImg(bmp);const r=await w.recognize(c,{},{blocks:true,text:true});const Wd=ocrWords(r.data,c.width/bmp.width);if(Wd.some(x=>x.k==='subjek')&&Wd.some(x=>x.k==='objek')){if(st)st.textContent='Halaman SOAPIE Khanza terdeteksi — membaca per kolom…';const K=await readKhanzaSoapie(w,c,bmp,Wd);if(K&&K.entries.length){KHZ=K;continue}}const idb=await readIdBand(w,bmp,Wd,c.width/bmp.width,Infinity);if(idb&&idb.rm){IDB=idb;continue}all+='\n'+r.data.text}}
+ try{for(let i=0;i<IMP.blobs.length;i++){if(st)st.textContent=`Menyiapkan gambar ${i+1}/${IMP.blobs.length}…`;const w=await ocrWorker(impLog);const bmp=await loadBmp(IMP.blobs[i]);const c=prepImg(bmp);const r=await w.recognize(c,{},{blocks:true,text:true});const Wd=ocrWords(r.data,c.width/bmp.width);if(Wd.some(x=>x.k==='subjek')&&Wd.some(x=>x.k==='objek')||Wd.some(isDateW)&&Wd.filter(x=>TTVK.test(x.k)).length>=2){if(st)st.textContent='Halaman SOAPIE Khanza terdeteksi — membaca per kolom…';const K=await readKhanzaSoapie(w,c,bmp,Wd);if(K&&K.entries.length){KHZ=K;continue}}const idb=await readIdBand(w,bmp,Wd,c.width/bmp.width,Infinity);if(idb&&idb.rm){IDB=idb;continue}all+='\n'+r.data.text}}
  catch(e){if(st)st.textContent='Pembaca gambar gagal dimuat di tampilan ini. Gunakan versi aplikasi terpasang (sekali online untuk unduh pembaca), atau tempel teks.';if(btn)btn.disabled=false;return}
  IMP.res=parseSimrs(all);IMP.raw=all;if(KHZ)soapToR(IMP.res,KHZ);if(IDB)idToR(IMP.res,IDB);const r=IMP.res,ex=exactMatch(r);r.exact=ex;
  const why=[];if(r.labs.some(l=>l.flag)||r.ttv.some(t=>t.flag))why.push('ada angka bertanda kuning');if(r.other.some(o=>o.sel))why.push('ada daftar obat yang perlu dicek ejaannya');if(r.rmFlag)why.push('No. RM kurang jelas');if(!r.date)why.push('tanggal pemeriksaan tidak terbaca');if(r.khz)why.push('isi catatan SOAPIE perlu dicek');if(!r.khz&&!r.labs.length&&!r.ttv.length&&!r.diffTxt&&!r.ulTxt)why.push('tidak ada lab/TTV yang terbaca');
@@ -627,7 +627,7 @@ function confFix(w){const lw=w.toLowerCase();if(lw.length<3||DICT.includes(lw))r
 function fixClin(t){
  t=t.replace(/\{/g,'(').replace(/\}/g,')').replace(/[©®]/g,'').replace(/£/g,'±').replace(/\(4\)/g,'(+)').replace(/\(([+4])\/([+4])\)/g,'(+/+)').replace(/\(\s*\)/g,'(-)').replace(/\(-\/\)/g,'(-/-)').replace(/\(-\/9\)/g,'(-/-)').replace(/\(°\)/g,'(-)').replace(/-f-/g,'-/-')
   .replace(/\b[S5]1[S5]\.?2\b/g,'S1S2').replace(/\bS[pP]?[O0]{1,2}2\b/g,'SpO2').replace(/\bSubu\(/g,'Suhu(').replace(/\bTingg\/?\(/g,'Tinggi(').replace(/\(f\s*menit/g,'(/menit').replace(/\bRespir\s+asi/g,'Respirasi').replace(/\bTens\s*:/g,'Tensi :')
-  .replace(/\bmm[i1lI]?[gq]\b/g,'mmHg').replace(/\bx\/men?i?t\b/g,'x/menit').replace(/\(RT\b/g,'CRT').replace(/\bth(?=\s*\(?[-+]\/[-+])/g,'rh').replace(/\bBAX\b/g,'BAK').replace(/\bBAE\b/g,'BAB').replace(/\b[TI]VFD\b/g,'IVFD').replace(/\bBJ\s*I-I[l1]\b/g,'BJ I-II')
+  .replace(/\bmm[i1lI]?[gq]\b/g,'mmHg').replace(/\bx\/men?i?t\b/g,'x/menit').replace(/\(RT\b/g,'CRT').replace(/\bth(?=\s*\(?[-+]\/[-+])/g,'rh').replace(/\bBAX\b/g,'BAK').replace(/\bsbim\b/g,'sblm').replace(/\btppm\b/g,'tpm').replace(/\bBAE\b/g,'BAB').replace(/\b[TI]VFD\b/g,'IVFD').replace(/\bBJ\s*I-I[l1]\b/g,'BJ I-II')
   .replace(/^([-•*~]\s*)?(?:[IiNn]n?[j)l]\)?\.?|nj\.?)\s+/gm,'$1Inj. ').replace(/\bNa[dcl]{1,2}\b/g,'NaCl').replace(/NaCl\s*0[.,][5-8]\s*%/g,'NaCl 0.9%').replace(/\b[Z2][U0O]\s*tpm\b/g,'20 tpm').replace(/\bJ[vV]?[PpE]\b(?=\s+tidak|\s+\d|\s*:)/g,'JVP')
   .replace(/([a-z])!(?=[\s,.)]|$)/gm,'$1l').replace(/\bYes\s*\(/g,'Ves (').replace(/^[«»•~=]+\s*/gm,'').replace(/\bJu[mn][il1][ae][hn]\b/g,'Jumlah').replace(/\bJ[YVv]P\b/g,'JVP').replace(/\bs[il1]{1,2}era\b/g,'sklera').replace(/\bves[il1]?kuler\b/g,'vesikuler').replace(/\bgenera[il1]?s\b/g,'generalis').replace(/\bC[YV]{1,2}A\b/g,'CVA').replace(/\bm[ce]burney/gi,'McBurney').replace(/\blen(?=\s+tidak\s+teraba)/g,'lien').replace(/(\),\s*)h(?=\s*\()/g,'$1rh').replace(/(\bm\s*\([+-]\),\s*)9\b/g,'$1g').replace(/&\.\s*/g,'& ').replace(/«/g,'<').replace(/\bL([UL])O\b/g,'L$1Q').replace(/\bkenc[il1]?ng\b/g,'kencing').replace(/\bBAB\s+car\b/g,'BAB cair').replace(/\bin\)(?=\s|\.|$)/g,'inj').replace(/\blokal[il1]?s\b/g,'lokalis').replace(/\bdigit\b(?=\s+manus|\s+pedis)/g,'digiti').replace(/\blaki[\s-]+(?:tak|lak|laki|iaki)\b/g,'laki-laki').replace(/\b[YV]u[il1]?nus\b/g,'Vulnus').replace(/\bcigiti\b/g,'digiti').replace(/\bto[il1]?let\b/g,'toilet').replace(/\bbenang\s+s[il1]k\b/g,'benang silk').replace(/\bd[il1]?[dc]l?ofenak\b/gi,'diklofenak').replace(/\bamoks[il1]*n\b/gi,'amoksisilin').replace(/([\s(])\$\/\$(?=[\s),.]|$)/g,'$1+/+').replace(/(\d)[Oo](?=\d|\s*(?:mg|ml|g|mcg)\b)/g,'$10').replace(/\bAturan\s+Pa\w+/g,'Aturan Pakai');
  return t.replace(/[A-Za-z]{3,}/g,confFix)}
@@ -637,8 +637,8 @@ function unwrap(t){const out=[];for(const l of String(t||'').split('\n')){const 
 function ocrWords(data,sc){const W=[];for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)for(const x of l.words)W.push({t:x.text,k:keyOf(x.text),c:x.confidence,x0:x.bbox.x0,y0:x.bbox.y0,x1:x.bbox.x1,y1:x.bbox.y1,cx:(x.bbox.x0+x.bbox.x1)/2,cy:(x.bbox.y0+x.bbox.y1)/2});return W}
 function rowsIn(W,L,R,y0,y1,lh){const ys=W.filter(x=>x.x0>=L-2&&x.x1<=R+lh&&x.cy>y0&&x.cy<y1&&/[A-Za-z0-9]{2,}/.test(x.t)).map(x=>x.cy).sort((a,b)=>a-b);let n=0,last=-1e9;for(const y of ys){if(y-last>lh*.6){n++;last=y}}return n}
 function stretch(c){const d=document.createElement('canvas');d.width=c.width;d.height=c.height;const x=d.getContext('2d');x.drawImage(c,0,0);const im=x.getImageData(0,0,d.width,d.height),p=im.data;for(let i=0;i<p.length;i+=4){const o=Math.min(255,Math.max(0,(p[i]-60)*1.6));p[i]=p[i+1]=p[i+2]=o}x.putImageData(im,0,0);return d}
-function vLines(bmp,y0,y1){const H=Math.max(1,Math.round(y1-y0)),cv=document.createElement('canvas');cv.width=bmp.width;cv.height=H;const x=cv.getContext('2d');x.drawImage(bmp,0,y0,bmp.width,H,0,0,bmp.width,H);const d=x.getImageData(0,0,bmp.width,H).data,out=[];
- for(let q=0;q<bmp.width;q++){let run=0,best=0;for(let y=0;y<H;y++){const i=4*(y*bmp.width+q),v=d[i]*.3+d[i+1]*.59+d[i+2]*.11;if(v<238){run++;if(run>best)best=run}else run=0}if(best>=H*.7)out.push(q)}
+function vLines(bmp,y0,y1,thr){thr=thr||238;const H=Math.max(1,Math.round(y1-y0)),cv=document.createElement('canvas');cv.width=bmp.width;cv.height=H;const x=cv.getContext('2d');x.drawImage(bmp,0,y0,bmp.width,H,0,0,bmp.width,H);const d=x.getImageData(0,0,bmp.width,H).data,out=[];
+ for(let q=0;q<bmp.width;q++){let run=0,best=0;for(let y=0;y<H;y++){const i=4*(y*bmp.width+q),v=d[i]*.3+d[i+1]*.59+d[i+2]*.11;if(v<thr){run++;if(run>best)best=run}else run=0}if(best>=H*.7)out.push(q)}
  const m=[];for(const q of out){if(m.length&&q-m[m.length-1][1]<=2)m[m.length-1][1]=q;else m.push([q,q])}return m.map(([a,b])=>(a+b)/2)}
 function signOnce(g,W,H,frac){let mn=255;const v=[];for(let i=0;i<g.length;i++){if(g[i]<mn)mn=g[i];v.push(g[i])}v.sort((a,b)=>a-b);const bg=v[Math.floor(v.length*.9)],th=mn+(bg-mn)*frac;
  const lab=new Int32Array(W*H),comps=[];let n=0;for(let i=0;i<W*H;i++){if(g[i]>=th||lab[i])continue;n++;const st=[i];lab[i]=n;const pts=[];
@@ -652,22 +652,53 @@ function signOnce(g,W,H,frac){let mn=255;const v=[];for(let i=0;i<g.length;i++){
 function classifySign(ctx,b){const pad=3,X0=Math.max(0,Math.floor(b.x0)-pad),Y0=Math.max(0,Math.floor(b.y0)-pad),W=Math.ceil(b.x1-b.x0)+2*pad,H=Math.ceil(b.y1-b.y0)+2*pad;if(W<4||H<4)return null;
  const d=ctx.getImageData(X0,Y0,W,H).data,g=new Float32Array(W*H);for(let i=0;i<W*H;i++)g[i]=d[4*i]*.3+d[4*i+1]*.59+d[4*i+2]*.11;
  const rs=[.5,.65,.8].map(f=>signOnce(g,W,H,f)),ok=rs.filter(Boolean);return ok.length&&ok.every(r=>r===ok[0])?ok[0]:null}
-function cellText(data,ctx,unsure){const L=[];for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines){L.push(l.words.map(wd=>{let t=wd.text;const core=t.replace(/[,.;:]+$/,''),tail=t.slice(core.length);
-  if(/[()]/.test(core)&&core.length>=2&&core.length<=7&&(core.match(/[A-Za-z]/g)||[]).length<=1){const s=classifySign(ctx,wd.bbox);if(s)t=s+tail;else if(!/^\((?:[+-]|[+-]\/[+-])\)$/.test(core))unsure.push(core)}return t}).join(' '))}return L.join('\n')}
+/* kotak kata yang digabung Tesseract (mis. "(-), g (-)" terbaca "(29)") dipecah per celah lalu tiap potongan dibaca sebagai tanda */
+function splitSegs(ctx,b){const pad=2,X0=Math.max(0,Math.floor(b.x0)-pad),Y0=Math.max(0,Math.floor(b.y0)-pad),W=Math.ceil(b.x1-b.x0)+2*pad,H=Math.ceil(b.y1-b.y0)+2*pad;if(W<8||H<6)return null;
+ const d=ctx.getImageData(X0,Y0,W,H).data;let mn=255;const g=new Float32Array(W*H);for(let i=0;i<W*H;i++){g[i]=d[4*i]*.3+d[4*i+1]*.59+d[4*i+2]*.11;if(g[i]<mn)mn=g[i]}
+ const th=mn+(255-mn)*.6,gmin=Math.max(3,(b.y1-b.y0)*.2),segs=[];let s=-1,gap=0,last=0;
+ for(let x=0;x<W;x++){let k=0;for(let y=0;y<H;y++)if(g[y*W+x]<th)k++;if(k){if(s<0)s=x;gap=0;last=x}else if(s>=0&&++gap>=gmin){segs.push([s,last]);s=-1;gap=0}}if(s>=0)segs.push([s,last]);
+ return segs.map(([a,z])=>({x0:X0+a,x1:X0+z+1,y0:b.y0,y1:b.y1}))}
+function splitSign(ctx,b,prev,unsure){const sg=splitSegs(ctx,b);if(!sg||sg.length<2||sg.length>4)return null;const H=b.y1-b.y0,pr=sg.map(x=>{const s=classifySign(ctx,x);return s?{s}:{w:x.x1-x.x0}});
+ if(!pr.some(p=>p.s)||!pr.every(p=>p.s||p.w<H*.9))return null;
+ if(pr.length===3&&pr[0].s&&!pr[1].s&&pr[2].s){const L=/^m,?$/i.test(prev)?'g':/^rh,?$/i.test(prev)?'wh':'';if(!L)unsure.push('?');return `${pr[0].s}, ${L||'?'} ${pr[2].s}`}
+ if(pr.length===2&&pr[0].s&&!pr[1].s)return pr[0].s+',';return null}
+function cellText(data,ctx,unsure){const L=[];let prev='';for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines){L.push(l.words.map(wd=>{let t=wd.text;const core=t.replace(/[,.;:]+$/,''),tail=t.slice(core.length);
+  if(/[()]/.test(core)&&core.length>=2&&core.length<=7&&(core.match(/[A-Za-z]/g)||[]).length<=1){const s=classifySign(ctx,wd.bbox);if(s)t=s+tail;else if(!/^\((?:[+-]|[+-]\/[+-])\)$/.test(core)){const z=wd.confidence<50?splitSign(ctx,wd.bbox,prev,unsure):null;if(z)t=z;else unsure.push(core)}}else if(/^[0Oo()]{1,3}$/.test(core)&&/^(m|g|9|rh|wh|BU|CVA)$/i.test(prev.replace(/,$/,''))){const s=classifySign(ctx,wd.bbox);if(s)t=s+tail;else{t='(?)'+tail;unsure.push(prev+' '+core)}}prev=t;return t}).join(' '))}return L.join('\n')}
+/* Objek: tanda < > yang hilang di model Indonesia diambil dari bacaan model Inggris */
+function fixO(o,eng){if(!o||!eng)return o;const m=String(eng).replace(/\s+/g,' ').match(/CRT\s*([<>≤≥])\s*(\d)/);if(m)o=o.replace(/\bCRT\s+(\d)(?=\s*detik)/,(z,d)=>d===m[2]?`CRT ${m[1]} ${d}`:z);
+ if(/\bBJ\s*I-II\b/.test(eng))o=o.replace(/\bBJ\s*[A-Za-z1|]{1,2}\s*-?\s*[I1l|]{2}\b/,'BJ I-II');return o}
+const TTVK=/^(tensi|tens|nadi|suhu|subu|respirasi|respir|gcs|kesadaran|spo|tinggi|berat)/;
+const isDateW=x=>/^(19|20)\d{2}-[01]\d-[0-3]\d/.test(x.t);
+/* Screenshot SOAPIE tanpa baris judul kolom (mis. hanya satu baris dipotong): kenali kolom dari isi + garis tabel */
+function khzNoHdr(W,bmp,sc,c){const dates=W.filter(isDateW);const tv=W.filter(x=>TTVK.test(x.k));if(!dates.length||tv.length<2)return null;
+ const VL=vLines(bmp,0,bmp.height,249).map(v=>v*sc);if(VL.length<5)return null;const cols=[];
+ for(let i=0;i+1<VL.length;i++)if(VL[i+1]-VL[i]>25*sc)cols.push([VL[i]+2*sc,VL[i+1]-sc]);const lastV=VL[VL.length-1];if(c.width-lastV>40*sc)cols.push([lastV+2*sc,c.width]);
+ const colOf=x=>cols.findIndex(([l,r])=>x.cx>l&&x.cx<r),mode=a=>{const n={};a.filter(v=>v>=0).forEach(v=>n[v]=(n[v]||0)+1);const e=Object.entries(n).sort((p,q)=>q[1]-p[1])[0];return e?+e[0]:-1};
+ const ti=mode(dates.map(colOf)),oi=mode(tv.map(colOf));if(ti<0||oi<ti+2)return null;
+ const map=[[ti,'tgl'],[oi-1,'S'],[oi,'O'],[oi+1,'A'],[oi+2,'P'],[oi+3,'I'],[oi+4,'E']];if(oi-1>ti+1)map.splice(1,0,[ti+1,'dok']);
+ const use=map.filter(([j])=>j>=0&&j<cols.length);if(!use.some(([,k])=>k==='A')||!use.some(([,k])=>k==='P'))return null;
+ const hs=W.map(x=>x.y1-x.y0).sort((a,b)=>a-b),lh=hs[hs.length>>1]||12*sc;
+ const tops=[];for(const d of dates.filter(d=>colOf(d)===ti).sort((a,b)=>a.y0-b.y0))if(!tops.length||d.y0-tops[tops.length-1]>lh*3)tops.push(d.y0);
+ const spans=tops.map((t,i)=>[Math.max(0,t-lh*.5),i+1<tops.length?tops[i+1]-lh*.5:c.height]);
+ return{ks:use.map(([,k])=>k),bounds:use.map(([j])=>cols[j]),spans,lh}}
 async function readKhanzaSoapie(w0,c,bmp,W){const sc=c.width/bmp.width;let cS=null,w=w0;try{w=await ocrWorker(impLog,'ind')}catch(e){w=w0}
  const LBL=[['tgl',k=>/^tang/.test(k)],['dok',k=>/^dok|^param/.test(k)],['S',k=>/^s[uv]bj?e?/.test(k)&&k.length>=4&&lev(k,'subjek')<=2],['O',k=>/^obj/.test(k)||lev(k,'objek')<=1],['A',k=>/^ase?s/.test(k)||lev(k,'asesmen')<=2],['P',k=>k==='plan'||lev(k,'plan')<=1&&k.length===4],['I',k=>/^inst/.test(k)],['E',k=>/^eval/.test(k)]];
  const labOf=x=>{for(const[l,f]of LBL)if(x.k&&f(x.k))return l;return null};const cand=W.map(x=>({x,l:labOf(x)})).filter(o=>o.l);
  const lh0=W.filter(x=>x.k==='objek'||/^obj/.test(x.k)).map(x=>x.y1-x.y0)[0]||12*sc;const groups=[];
  for(const o of cand.filter(o=>o.l)){let g=groups.find(g=>Math.abs(g.cy-o.x.cy)<lh0*.8);if(!g){g={cy:o.x.cy,y0:o.x.y0,y1:o.x.y1,H:{}};groups.push(g)}if(!g.H[o.l])g.H[o.l]=o.x;g.y0=Math.min(g.y0,o.x.y0);g.y1=Math.max(g.y1,o.x.y1)}
- const rows=groups.filter(g=>['S','O','A','P'].filter(k=>g.H[k]).length>=3).sort((a,b)=>a.cy-b.cy);if(!rows.length)return null;
+ const rows=groups.filter(g=>['S','O','A','P'].filter(k=>g.H[k]).length>=3).sort((a,b)=>a.cy-b.cy);let ks,bounds,spans,lh,idMax;
+ if(!rows.length){const L0=khzNoHdr(W,bmp,sc,c);if(!L0)return null;({ks,bounds,spans,lh}=L0);idMax=spans[0][0]}else{
  const cx={};for(const[l]of LBL){const v=rows.map(r=>r.H[l]&&r.H[l].cx).filter(Boolean).sort((a,b)=>a-b);if(v.length)cx[l]=v[v.length>>1]}
- const ks=Object.keys(cx).sort((a,b)=>cx[a]-cx[b]),cs=ks.map(k=>cx[k]),lh=rows[0].y1-rows[0].y0,out={entries:[]};
+ ks=Object.keys(cx).sort((a,b)=>cx[a]-cx[b]);const cs=ks.map(k=>cx[k]);lh=rows[0].y1-rows[0].y0;
  const last=rows[rows.length-1].cy,ends=W.filter(x=>x.cy>last+lh*3&&/^(terakhir|nomor|semua|dikembangkan|admin|riwayatterakhir)/.test(x.k)).map(x=>x.y0);const tableEnd=ends.length?Math.min(...ends)-lh*.6:c.height;
  const VL=vLines(bmp,rows[0].y1/sc+2,Math.min(tableEnd,(rows.length>1?rows[1].y0:tableEnd))/sc-2).map(v=>v*sc);
  const lefts=ks.map((k,j)=>{const lo0=j?cs[j-1]:cs[0]-(cs[1]-cs[0]),vl=VL.filter(v=>v>lo0+4*sc&&v<cs[j]-4*sc);if(vl.length)return vl[vl.length-1]+2*sc;if(!j)return cs[0]-(cs[1]-cs[0])/2;const gap=cs[j]-cs[j-1],mid=(cs[j-1]+cs[j])/2,lo=mid-gap*.1,hi=mid+gap*.35;
   const xs=W.filter(x=>x.cy>rows[0].y1&&x.cy<tableEnd&&x.x0>lo&&x.x0<hi).map(x=>x.x0);let best=null,bn=0;for(const v of xs){const n=xs.filter(u=>Math.abs(u-v)<3*sc).length;if(n>bn||n===bn&&v<best){bn=n;best=v}}return bn>=2?best-3*sc:mid});
- for(let i=0;i<rows.length;i++){const y0=rows[i].y1+lh*.3,y1=i+1<rows.length?rows[i+1].y0-lh*.4:tableEnd;if(y1-y0<lh)continue;const e={};
-  for(let j=0;j<ks.length;j++){const L=Math.max(0,lefts[j]),R=j<ks.length-1?lefts[j+1]-sc:Math.min(c.width,cs[j]+(cs[j]-cs[j-1])/2);if(R-L<10)continue;
+  bounds=ks.map((k,j)=>[Math.max(0,lefts[j]),j<ks.length-1?lefts[j+1]-sc:Math.min(c.width,cs[j]+(cs[j]-cs[j-1])/2)]);
+  spans=rows.map((r,i)=>[r.y1+lh*.3,i+1<rows.length?rows[i+1].y0-lh*.4:tableEnd]);idMax=rows[0].y0}
+ const out={entries:[]};
+ for(let i=0;i<spans.length;i++){const[y0,y1]=spans[i];if(y1-y0<lh)continue;const e={};
+  for(let j=0;j<ks.length;j++){const[L,R]=bounds[j];if(R-L<10)continue;
    const rect={left:Math.round(L),top:Math.round(y0),width:Math.round(R-L),height:Math.round(y1-y0)},exp=rowsIn(W,L,R,y0,y1,lh);
    let r=await w.recognize(c,{rectangle:rect},{blocks:true,text:true});const nl=x=>x.data.text.split('\n').filter(l=>l.trim()).length;
    let src=c;if(nl(r)<exp){if(!cS)cS=stretch(c);const r2=await w.recognize(cS,{rectangle:rect},{blocks:true,text:true});if(nl(r2)>nl(r)){r=r2;src=cS}}
@@ -679,8 +710,8 @@ async function readKhanzaSoapie(w0,c,bmp,W){const sc=c.width/bmp.width;let cS=nu
    e[ks[j]]={raw:txt.split('\n').map(l=>l.trim()).filter(Boolean).join('\n'),low:[...low,...uns]}}
   const okD=s=>{const m=String(s||'').match(/(\d{4})-(\d{2})-(\d{2})\D+(\d{2}:\d{2})/);if(!m)return null;const d=new Date(+m[1],m[2]-1,+m[3]),n=new Date();return d<=new Date(n.getTime()+864e5)&&d>=new Date(n.getTime()-3*365*864e5)?m:null};
   const dI=okD(e.tgl?.raw),dE=okD(e.tglEng),dt=dE||dI,dFlag=!dt||!!(dE&&dI&&dE[0]!==dI[0]);const dk=(e.dok?.raw||'').split('\n').find(l=>/\b(dr|Dr|DR)\.?\s/.test(l))||(e.dok?.raw||'').split('\n').slice(-1)[0]||'';
-  const fx=k=>e[k]?fixClin(e[k].raw):'';out.entries.push({dFlag,date:dt?`${dt[1]}-${dt[2]}-${dt[3]}`:'',time:dt?dt[4]:'',dok:dk.replace(/[^\p{L} .,]/gu,'').trim(),isDr:/\bdr\.?\s/i.test(dk),miss:e.miss||0,Oeng:e.Oeng?fixClin(e.Oeng):'',S:fx('S'),O:fx('O'),A:fx('A'),P:fx('P'),I:fx('I'),E:fx('E'),low:[...new Set(['S','O','A','P'].flatMap(k=>(e[k]?.low||[])))]})}
- const id=await readIdBand(w0,bmp,W,sc,rows[0].y0);if(id)Object.assign(out,id);
+  const fx=k=>e[k]?fixClin(e[k].raw):'';out.entries.push({dFlag,date:dt?`${dt[1]}-${dt[2]}-${dt[3]}`:'',time:dt?dt[4]:'',dok:dk.replace(/[^\p{L} .,]/gu,'').trim(),isDr:/\bdr\.?\s/i.test(dk),miss:e.miss||0,Oeng:e.Oeng?fixClin(e.Oeng):'',S:fx('S'),O:fixO(fx('O'),e.Oeng),A:fx('A'),P:fx('P'),I:fx('I'),E:fx('E'),low:[...new Set(['S','O','A','P'].flatMap(k=>(e[k]?.low||[])))]})}
+ const id=await readIdBand(w0,bmp,W,sc,idMax);if(id)Object.assign(out,id);
  return out}
 async function readDigits(w,bmp,x0,y0,ww,hh,wl){const out=[];await w.setParameters({tessedit_char_whitelist:wl||'0123456789',tessedit_pageseg_mode:'7'});
  try{for(const K of [3,4,6]){const c=document.createElement('canvas');c.width=Math.round(ww*K);c.height=Math.round(hh*K);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bmp,x0,y0,ww,hh,0,0,c.width,c.height);
